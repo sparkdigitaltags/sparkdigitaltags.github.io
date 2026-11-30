@@ -1,4 +1,4 @@
-Meta Commerce Manager scheduled feed URLs. Built 2026-11-27T18:01:48.933Z
+Meta Commerce Manager scheduled feed URLs. Built 2026-11-30T14:02:41.044Z
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors.csv  (260 units)
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Gatesville.csv  (56 units)
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Springtown.csv  (61 units)
@@ -12,8 +12,8 @@ https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power__Farmers_Branch.
 https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power__Keller.csv  (214 units)
 https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power__Lewisville.csv  (72 units)
 https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power__Renfro.csv  (89 units)
-https://sparkdigitaltags.github.io/feeds/meta_Landscape_Supply.csv  (304 units)
-https://sparkdigitaltags.github.io/feeds/meta_Landscape_Supply__Waco.csv  (304 units)
+https://sparkdigitaltags.github.io/feeds/meta_Landscape_Supply.csv  (303 units)
+https://sparkdigitaltags.github.io/feeds/meta_Landscape_Supply__Waco.csv  (303 units)
 https://sparkdigitaltags.github.io/feeds/meta_Mowers_Inc.csv  (420 units)
 https://sparkdigitaltags.github.io/feeds/meta_Mowers_Inc__Belleview.csv  (29 units)
 https://sparkdigitaltags.github.io/feeds/meta_Mowers_Inc__Bradenton.csv  (66 units)
