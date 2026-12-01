@@ -1040,16 +1040,16 @@ function massHome(st){
   if (!getCode() || (!isAll() && !getPin(st))) { app.innerHTML = `<article class="card"><div class="sect"><h2>Home many units</h2><p>Sign in on the <a href="#store/${slug(st)}">${esc(st)} store page</a> first, then come back here.</p>${back}</div></article>`; return; }
   if (!feat("masshome")) { app.innerHTML = `<article class="card"><div class="sect"><h2>Home many units</h2><p>This is still in the Lab and not turned on for you yet.</p>${back}</div></article>`; return; }
   const U = DATA.units.filter(u => u.store === st).sort((a, b) => String(a.brand).localeCompare(b.brand) || String(a.model).localeCompare(b.model));
-  const SEL = new Set(), F = {q:"", br:""}; let pick = "", busy = false;
+  const SEL = new Set(), F = {q:"", br:"", nh:false}; let pick = "", busy = false, HM = {};
   const l4 = u => String(u.serial || "").slice(-4);
-  const shown = () => U.filter(u => (!F.br || brAb(u.brand) === F.br) && (!F.q || (String(u.serial) + " " + u.model + " " + u.name + " " + u.unit).toLowerCase().includes(F.q.toLowerCase())));
+  const shown = () => U.filter(u => (!F.nh || !HM[String(u.unit)]) && (!F.br || brAb(u.brand) === F.br) && (!F.q || (String(u.serial) + " " + u.model + " " + u.name + " " + u.unit).toLowerCase().includes(F.q.toLowerCase())));
   app.innerHTML = `<article class="card"><div class="sect"><h2>Home many units</h2>
     <p class="fine" style="margin-top:0">1. Tap the spot on the map. 2. Check every unit that is there. 3. Tap Home.</p>
     <div class="locmap" id="mhmap"></div><div class="zgrid" id="mhz"></div>
     <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);gap:6px;margin-top:10px">
       <input id="mhq" type="search" autocomplete="off" placeholder="Last 4 of serial, or model" aria-label="Filter units" style="padding:10px;border:1px solid #ccc;border-radius:10px;font-size:16px;background:#fff;color:#1d1d1f">
       <select id="mhb" aria-label="Manufacturer" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:10px;font-size:15px;background:#fff;color:#1d1d1f"><option value="">All brands</option>${[...new Set(U.map(u => brAb(u.brand)))].sort().map(b => `<option>${esc(b)}</option>`).join("")}</select></div>
-    <div class="lrow"><button class="ghost" id="mhall">Check all shown</button><button class="ghost" id="mhnone">Clear</button></div>
+    <div class="lrow"><button class="ghost" id="mhall">Check all shown</button><button class="ghost" id="mhnone">Clear</button><button class="ghost" id="mhnh">Not homed only</button></div>
     <ul class="ulist tall mhl" id="mhl" style="max-height:46vh;overflow-y:auto"></ul>
     <div class="mhbar"><button class="copy" id="mhgo" style="width:100%;margin:0"></button><div class="lmsg" id="mhmsg"></div></div>
     ${back}</div></article>`;
@@ -1066,6 +1066,7 @@ function massHome(st){
   document.getElementById("mhb").onchange = e => { F.br = e.target.value; paintList(); };
   document.getElementById("mhall").onclick = () => { shown().forEach(u => SEL.add(u.id)); paintList(); paintGo(); };
   document.getElementById("mhnone").onclick = () => { SEL.clear(); paintList(); paintGo(); };
+  document.getElementById("mhnh").onclick = async e => { F.nh = !F.nh; e.target.textContent = F.nh ? "Show all units" : "Not homed only"; if (F.nh) { try { HM = await homesLoad(st, true); } catch(_){ F.nh = false; e.target.textContent = "Could not load. Tap again"; } } paintList(); };
   document.getElementById("mhgo").onclick = async () => {
     const m = document.getElementById("mhmsg"); if (busy) return;
     if (!pick) { m.textContent = "Tap a spot on the map first."; return; }
@@ -1075,7 +1076,7 @@ function massHome(st){
         if (r.ok) { ok++; SEL.delete(u.id); } else { bad.push(u); if (ERRS[r.error] && r.error !== "nostore") stop = ERRS[r.error]; } } catch(e){ bad.push(u); }
       m.textContent = `Homing ${ok + bad.length} of ${todo.length}...`; };
     for (let i = 0; i < todo.length; i += 3) await Promise.all(todo.slice(i, i + 3).map(one));
-    busy = false; track("masshome", {st, n: ok, loc: pick}); if (ok) sparkDo("loc", todo[0]);
+    busy = false; track("masshome", {st, n: ok, loc: pick}); if (F.nh) { try { HM = await homesLoad(st, true); } catch(_){} } if (ok) sparkDo("loc", todo[0]);
     m.textContent = stop ? stop + (ok ? ` ${ok} homed before that.` : "") : bad.length ? `Homed ${ok} to ${zname(st, pick)}. ${bad.length} didn't save (still checked). Check your signal and tap Home again.` : `Done. ${ok} unit${ok > 1 ? "s" : ""} homed to ${zname(st, pick)}.`;
     paintList(); paintGo(); };
   mapLoad(st).then(paintMap); paintMap(); paintList(); paintGo();
@@ -3753,7 +3754,7 @@ function storeHome(st){
   sherpaLoad().then(S => { const c = document.getElementById("shclimb"); if (!S || !c) return; c.innerHTML = climbCard(S); wireClimb(c);
     if (sessionStorage.getItem("sparkshow") === "find") { sessionStorage.removeItem("sparkshow"); setTimeout(() => sherpaShow("find"), 400); } else sherpaGreet(); });
   box.innerHTML = `<div id="shchat">${chatBtn()}</div>${feat("printbtn") ? `<a class="copy copyall prbtn" href="#store/${slug(st)}@tagq">🖨 Print tags</a>` : ""}<h2 style="margin-top:4px">Find any unit</h2>${finderHtml("sh")}
-    <a class="copy copyall" href="#inventory/${slug(st)}" style="display:block;text-align:center;margin-top:8px">Inventory</a>${feat("masshome") ? `<a class="copy copyall" href="#homing/${slug(st)}" style="display:block;text-align:center;margin-top:8px;background:#1F2A5A;color:#fff">Home many units</a>` : ""}
+    <a class="copy copyall" href="#inventory/${slug(st)}" style="display:block;text-align:center;margin-top:8px">Inventory</a><a class="copy copyall" href="#nothome/${slug(st)}" style="display:block;text-align:center;margin-top:8px">Not homed yet</a>${feat("masshome") ? `<a class="copy copyall" href="#homing/${slug(st)}" style="display:block;text-align:center;margin-top:8px;background:#1F2A5A;color:#fff">Home many units</a>` : ""}
     <p class="fine" id="snote" style="margin:6px 0 14px">Searches every unit at every Spark store on the digital tags. Your store comes first.</p>
     ${postStoreCard(st)}<div id="shclimb"></div>
     <div id="tagq"></div><div id="blkst"></div>
@@ -4231,6 +4232,7 @@ function route(){
   if (/^team$/i.test(h)) { window.scrollTo(0, 0); return teamPage(); }
   if (/^brief$/i.test(h)) { window.scrollTo(0, 0); return briefPage(); }
   { const mh = /^homing\/(.+)$/i.exec(h); if (mh) { window.scrollTo(0, 0); const st = STORES.find(x => slug(x) === slug(mh[1])); if (st) return massHome(st); } }
+  { const nh = /^nothome\/(.+)$/i.exec(h); if (nh) { setManifest(""); window.scrollTo(0, 0); const st = STORES.find(x => slug(x) === slug(nh[1])); if (st) return notHomed(st); } }
   if (/^today$/i.test(h)) { window.scrollTo(0, 0); return todayPage(); }
   { const pm = /^post\/(.+)$/i.exec(h); if (pm) { window.scrollTo(0, 0); const st = STORES.find(x => slug(x) === slug(pm[1])); if (st) return postPage(st); } }
   if (/^start$/i.test(h)) { window.scrollTo(0, 0); return startPage(); }
@@ -4245,9 +4247,133 @@ function route(){
   if (sm) { const st = STORES.find(x => slug(x) === slug(sm[1])); if (st) { const r = storeHome(st); setTimeout(() => { try { bountyFeed(st); blockersStore(st); tagQ(st); } catch(e){ console.error(e); } }, 30); return r; } }
   if (byId[h]) tag(byId[h]); else lookup();
 }
+/* Not homed yet (Kayde Dec 1 2026): every unit at the store that has no home spot saved, by brand, so the team can find
+   them during inventory and home them. Data: action "homedlist" (store, unit -> spot, by, when). */
+let HOMES = {};
+async function homesLoad(st, force){
+  const c = HOMES[st]; if (c && !force && Date.now() - c.at < 60000) return c.h;
+  const r = await api({action:"homedlist", store:st, pin:getPin(st) || (chatAuth() || {}).pin || "", code:getCode()});
+  if (!r.ok) throw new Error(r.error || "x"); HOMES[st] = {at:Date.now(), h:r.homes || {}}; return HOMES[st].h;
+}
+async function notHomed(st){
+  document.title = "Not homed yet | " + st;
+  const back = `<p style="margin-top:12px"><a class="ghost" href="#store/${slug(st)}">Back</a></p>`;
+  if (!getCode() || (!isAll() && !getPin(st))) { app.innerHTML = `<article class="card"><div class="sect"><h2>Not homed yet</h2><p>Sign in on the <a href="#store/${slug(st)}">${esc(st)} store page</a> first, then come back here.</p>${back}</div></article>`; return; }
+  app.innerHTML = `<article class="card"><div class="sect"><h2>Not homed yet</h2><p class="fine">Loading ${esc(st)}...</p></div></article>`;
+  let H; try { H = await homesLoad(st, true); } catch(e){ app.innerHTML = `<article class="card"><div class="sect"><h2>Not homed yet</h2><p>Could not load. Check your signal and try again.</p>${back}</div></article>`; return; }
+  const ALL = DATA.units.filter(u => u.store === st), U = ALL.filter(u => !H[String(u.unit)]);
+  const F = {br:"", q:""}, l4 = u => String(u.serial || "").slice(-4);
+  const pct = ALL.length ? Math.round(100 * (ALL.length - U.length) / ALL.length) : 0;
+  const brands = [...new Set(U.map(u => brAb(u.brand)))].sort();
+  app.innerHTML = `<article class="card"><div class="sect"><h2>Not homed yet</h2>
+    <p style="margin:4px 0 6px"><b>${U.length}</b> of ${ALL.length} units at ${esc(st)} have no home spot. ${ALL.length - U.length} are homed (${pct}%).</p>
+    <div style="height:10px;background:#eee;border-radius:99px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#1a7f37"></div></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);gap:6px;margin-top:10px">
+      <input id="nhq" type="search" autocomplete="off" placeholder="Last 4 of serial, or model" aria-label="Filter units" style="padding:10px;border:1px solid #ccc;border-radius:10px;font-size:16px;background:#fff;color:#1d1d1f">
+      <select id="nhb" aria-label="Manufacturer" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:10px;font-size:15px;background:#fff;color:#1d1d1f"><option value="">All brands (${U.length})</option>${brands.map(b => `<option value="${esc(b)}">${esc(b)} (${U.filter(u => brAb(u.brand) === b).length})</option>`).join("")}</select></div>
+    <div class="lrow"><a class="copy" href="#homing/${slug(st)}" style="text-align:center">Home these now</a><button class="ghost" id="nhcopy">Copy list</button><button class="ghost" id="nhprint">Print list</button></div>
+    <div id="nhl"></div>${back}</div></article>`;
+  const shown = () => U.filter(u => (!F.br || brAb(u.brand) === F.br) && (!F.q || (String(u.serial) + " " + u.model + " " + (u.name || "") + " " + u.unit).toLowerCase().includes(F.q.toLowerCase())));
+  const paint = () => { const L = shown(), g = {};
+    L.forEach(u => (g[brAb(u.brand)] = g[brAb(u.brand)] || []).push(u));
+    document.getElementById("nhl").innerHTML = Object.keys(g).sort().map(b => `<h3 style="margin:14px 0 4px">${esc(b)} <span class="fine">(${g[b].length})</span></h3><ul class="ulist tall" style="max-height:none">${g[b].sort((x, y) => String(x.model).localeCompare(y.model)).map(u =>
+      `<li><a href="#${esc(u.id)}" style="display:flex;gap:10px;align-items:center;padding:8px 12px"><span style="flex:1;min-width:0"><b>${esc(u.model)}</b>${u.fire ? ` <span class="ux" style="background:#c0392b;color:#fff">Fire Sale</span>` : ""}<br><span class="fine" style="color:#555">${esc(u.name || "")} &middot; Unit ${esc(u.unit)}</span></span><span class="ux">SN ${esc(l4(u))}</span></a></li>`).join("")}</ul>`).join("") || `<p class="fine">Every unit that matches is homed. Nice work.</p>`; };
+  document.getElementById("nhq").oninput = e => { F.q = e.target.value.trim(); paint(); };
+  document.getElementById("nhb").onchange = e => { F.br = e.target.value; paint(); };
+  const txt = () => `${st} units not homed yet (${new Date().toLocaleDateString()})\n` + shown().map(u => `${brAb(u.brand)}  ${u.model}  Unit ${u.unit}  SN ${u.serial}`).join("\n");
+  document.getElementById("nhcopy").onclick = e => { try { navigator.clipboard.writeText(txt()); e.target.textContent = "Copied"; setTimeout(() => e.target.textContent = "Copy list", 1500); } catch(_){} };
+  document.getElementById("nhprint").onclick = () => { const w = window.open("", "_blank"); if (!w) return; w.document.write(`<pre style="font:13px/1.5 monospace">${esc(txt())}</pre>`); w.document.close(); w.print(); };
+  track("step", {store:st, d:"nothome:" + U.length, code:getCode()});
+  paint();
+}
+
+/* Ask Spark (Brandon Dec 1 2026): a helper button for signed in team members. Ask a question in plain words and it takes you
+   to the right page, finds a unit, or does the thing on the spot (tag request, not homed list). Anything it can't do yet,
+   plus any idea or problem, goes to Brandon (action "feedback": Feedback tab and an email) so it gets built fast. */
+const ASK_LOG = [];
+function askStore(){ const h = decodeURIComponent(location.hash.slice(1)); const m = /^(?:store|homing|nothome|inventory|tags|post)\/(.+)$/i.exec(h);
+  if (m) { const s = STORES.find(x => slug(x) === slug(m[1])); if (s) return s; } if (byId[h]) return byId[h].store; const a = chatAuth(); return a ? a.store : STORES[0]; }
+function askUnits(t, st){
+  const toks = (t.match(/[a-z0-9.\-]+/gi) || []).map(x => x.replace(/[.\-]/g, "").toLowerCase()).filter(x => /\d/.test(x) && x.length >= 3);
+  if (!toks.length) return [];
+  const n = x => String(x || "").replace(/[\s.\-\/]/g, "").toLowerCase();
+  const hit = u => toks.some(k => String(u.unit) === k || (k.length >= 4 && n(u.serial).endsWith(k)) || (k.length >= 3 && n(u.model).includes(k)));
+  const here = DATA.units.filter(u => u.store === st && hit(u)); return (here.length ? here : DATA.units.filter(hit)).slice(0, 6);
+}
+const ASK_RULES = [
+  [/not homed|unhomed|haven.?t been homed|no home|without a home|missing (a )?(home|location|spot)|not located|need(s)? a home/, st => ({t:`Here's every ${st} unit that still needs a home spot, by brand.`, l:[["Not homed yet", "#nothome/" + slug(st)]]})],
+  [/\bhom(e|ing)\b|location|where (is|are|do)|move (a |the )?unit|spot/, st => ({t:"To home units, pick a spot on the store map and check the units that are there. On a single unit's DT, tap Update location.", l:[["Home many units", "#homing/" + slug(st)], ["Not homed yet", "#nothome/" + slug(st)]]})],
+  [/print|tag|hang ?tag|sticker|snub/, st => ({t:"Tags to print has every tag waiting on your store. Type a unit number or the last 4 of a serial here and I can request a tag for it.", l:[["Tags to print", "#tags/" + slug(st)]]})],
+  [/fire ?sale|clearance|aged|old units/, st => ({t:"Open Inventory and set the last box to Fire Sale.", l:[["Inventory", "#inventory/" + slug(st)]]})],
+  [/inventory|find|search|look ?up|serial|in stock|count/, st => ({t:"Inventory finds any unit by the last 4 of a serial, a model, or a photo of the serial plate.", l:[["Inventory", "#inventory/" + slug(st)]]})],
+  [/price|discount|lower|match|deal|cheaper/, st => ({t:"Open the unit's DT and tap Ask for a new price. Brandon approves it and the tag updates. Type the unit number or serial here and I'll take you to it.", l:[]})],
+  [/financ|lender|apply|sheffield|terrace|koalafi|acima|snap|credit|lease|payment|qr/, st => ({t:`The ${st} store page has the Apply buttons and lender QR codes for customers.`, l:[["Store page", "#store/" + slug(st)]]})],
+  [/compare|versus|\bvs\b|competitor|like model|other brand/, () => ({t:"Spark Compare shows like models across brands. Every DT also has Compare like models at the bottom.", l:[["Spark Compare", "https://spark-compare.pages.dev"]]})],
+  [/post|social|facebook|marketplace|instagram|tiktok/, st => ({t:"Post this store's units with an approved picture and caption.", l:[["Store posts", "#post/" + slug(st)]]})],
+  [/chat|message|team talk/, () => ({t:"Team chat has a room for your store plus Announcements.", l:[["Team chat", "#chat"]]})],
+  [/today|to ?do|my day|what should i/, () => ({t:"Today shows what needs you right now.", l:[["Today", "#today"]]})],
+  [/how do i|new here|getting started|tour|learn|train/, () => ({t:"Start here walks through the DT step by step.", l:[["Start here", "#start"]]})],
+  [/all stores|other store|switch store/, () => ({t:"Pick any store.", l:[["Stores", "#stores"]]})]
+];
+const ASK_FB = /idea|suggest|wish|should|bug|broken|not working|doesn.?t work|won.?t|can.?t|problem|error|feature|can you (make|add|build)|please add|would be nice|feedback/;
+function askAnswer(q){
+  const st = askStore(), t = q.toLowerCase(), U = askUnits(q, st), out = {t:"", l:[], u:U, fb:false, kind:"question"};
+  if (ASK_FB.test(t)) { out.fb = true; out.kind = /bug|broken|not working|doesn.?t work|won.?t|can.?t|problem|error/.test(t) ? "problem" : "idea"; }
+  if (U.length) { out.t = U.length === 1 ? "Found it." : `Found ${U.length} units. Tap the one you mean.`; if (/print|tag/.test(t)) out.t += " Tap Request tag to have it built."; }
+  else { const r = ASK_RULES.find(([re]) => re.test(t)); if (r) Object.assign(out, r[1](st)); }
+  if (!out.t) { out.t = out.fb ? "Thanks. Send it to Brandon and it goes straight to him." : "I can't do that one yet. Send it to Brandon and we'll build it."; out.fb = true; if (!/idea|problem/.test(out.kind)) out.kind = "request"; }
+  return out;
+}
+function askInit(){
+  if (document.getElementById("askbtn") || !getCode() || (typeof isBT === "function" && isBT())) return;
+  const b = document.createElement("button"); b.id = "askbtn"; b.type = "button"; b.textContent = "Ask Spark"; b.setAttribute("aria-label", "Ask Spark helper");
+  b.style.cssText = "position:fixed;right:14px;bottom:118px;z-index:9991;background:#e8590c;color:#fff;border:0;border-radius:999px;padding:12px 16px;font:800 15px var(--display,system-ui);box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer";
+  b.onclick = askOpen; document.body.appendChild(b);
+}
+function askOpen(){
+  document.getElementById("askpanel")?.remove();
+  const p = document.createElement("div"); p.id = "askpanel";
+  p.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9996;background:#fff;color:#1d1d1f;border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3);max-height:80vh;display:flex;flex-direction:column;max-width:560px;margin:0 auto;font:16px/1.45 system-ui";
+  p.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #eee"><b style="font-size:18px">Ask Spark</b><button id="askx" type="button" aria-label="Close" style="border:0;background:#f1f2f4;border-radius:99px;width:38px;height:38px;font-size:20px;cursor:pointer;color:#1d1d1f">&times;</button></div>
+    <div id="asklog" style="flex:1;overflow-y:auto;padding:10px 14px"></div>
+    <div style="padding:10px 14px 14px;border-top:1px solid #eee"><div style="display:flex;gap:8px"><input id="askq" type="text" autocomplete="off" placeholder="Ask anything, or type a unit # or serial" aria-label="Ask Spark" style="flex:1;min-width:0;padding:12px;border:1px solid #ccc;border-radius:12px;font-size:16px;background:#fff;color:#1d1d1f"><button id="askgo" type="button" class="copy" style="margin:0">Go</button></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${["Not homed yet", "Print a tag", "Fire Sale units", "I have an idea", "Something's broken"].map(x => `<button type="button" class="ghost askchip" style="margin:0;padding:6px 12px;font-size:14px">${x}</button>`).join("")}</div></div>`;
+  document.body.appendChild(p);
+  const log = document.getElementById("asklog"), q = document.getElementById("askq");
+  const say = (who, html) => { ASK_LOG.push([who, html]); log.insertAdjacentHTML("beforeend", `<div style="margin:8px 0;display:flex;${who === "me" ? "justify-content:flex-end" : ""}"><div style="max-width:88%;padding:9px 12px;border-radius:14px;background:${who === "me" ? "#1F2A5A;color:#fff" : "#f3f4f6"}">${html}</div></div>`); log.scrollTop = log.scrollHeight; };
+  if (!ASK_LOG.length) say("bot", `Hi${ls.get("sparkfirst") ? " " + esc(ls.get("sparkfirst")) : ""}. Ask me where something is, type a unit number or the last 4 of a serial, or tell me an idea. I'll take you there or send it to Brandon.`);
+  else ASK_LOG.splice(0).forEach(([w, h]) => say(w, h));
+  const send = async (text, kind, el) => { el.disabled = true; el.textContent = "Sending...";
+    const st = askStore(), a = chatAuth() || {};
+    try { const r = await api({action:"feedback", store:st, pin:getPin(st) || a.pin || "", code:getCode(), text, kind, page:location.hash.slice(0, 120)});
+      el.textContent = r.ok ? "Sent to Brandon" : "Could not send"; if (r.ok) say("bot", "Got it. Brandon has it now, and you'll see it on the DT once it's done."); else el.disabled = false;
+    } catch(e){ el.textContent = "Could not send. Try again"; el.disabled = false; } };
+  const ask = text => { text = String(text || "").trim(); if (!text) return; say("me", esc(text)); q.value = "";
+    const a = askAnswer(text); let h = esc(a.t);
+    if (a.u.length) h += `<ul style="list-style:none;padding:0;margin:8px 0 0">${a.u.map(u => `<li style="margin:6px 0;padding:8px;border:1px solid #e5e7eb;border-radius:10px;background:#fff"><b>${esc(brAb(u.brand))} ${esc(u.model)}</b><br><span class="fine">${esc(u.store)} &middot; Unit ${esc(u.unit)} &middot; SN ${esc(String(u.serial || "").slice(-4))}</span><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><a class="copy" style="margin:0;padding:6px 12px;font-size:14px" href="#${esc(u.id)}">Open DT</a><button type="button" class="ghost askreq" data-id="${esc(u.id)}" style="margin:0;padding:6px 12px;font-size:14px">Request tag</button></div></li>`).join("")}</ul>`;
+    if (a.l.length) h += `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${a.l.map(([n, href]) => `<a class="copy" style="margin:0;padding:6px 12px;font-size:14px" href="${esc(href)}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${esc(n)}</a>`).join("")}</div>`;
+    h += `<div style="margin-top:8px"><button type="button" class="ghost askfb" data-k="${esc(a.kind)}" style="margin:0;padding:6px 12px;font-size:14px">${a.fb ? "Send to Brandon" : "Not what you needed? Send to Brandon"}</button></div>`;
+    say("bot", h);
+    const box = log.lastElementChild;
+    box.querySelectorAll(".askfb").forEach(el => el.onclick = () => send(text, el.dataset.k, el));
+    box.querySelectorAll(".askreq").forEach(el => el.onclick = async () => { const u = byId[el.dataset.id]; if (!u) return; el.disabled = true; el.textContent = "Sending...";
+      try { const r = await api({action:"tagreq", store:u.store, unit:u.unit, pin:getPin(u.store) || (chatAuth() || {}).pin || "", code:getCode()}); if (r.ok) { try { treqAdd(u); } catch(_){} }
+        el.textContent = r.ok ? (r.dup ? "Already requested" : "Tag requested") : "Could not send"; } catch(e){ el.textContent = "Could not send"; el.disabled = false; } });
+    box.querySelectorAll("a[href^='#']").forEach(el => el.addEventListener("click", () => p.remove()));
+    track("step", {store:askStore(), d:"ask:" + text.slice(0, 60), code:getCode()});
+  };
+  document.getElementById("askgo").onclick = () => ask(q.value);
+  q.onkeydown = e => { if (e.key === "Enter") ask(q.value); };
+  p.querySelectorAll(".askchip").forEach(c => c.onclick = () => { const t = c.textContent;
+    if (/idea|broken/i.test(t)) { say("bot", /idea/i.test(t) ? "Type your idea and tap Go. I'll send it to Brandon." : "Tell me what's broken and where, then tap Go. I'll send it to Brandon."); q.value = /idea/i.test(t) ? "Idea: " : "Problem: "; q.focus(); return; }
+    ask(t); });
+  document.getElementById("askx").onclick = () => p.remove();
+  setTimeout(() => q.focus(), 150);
+}
+window.addEventListener("hashchange", () => { try { askInit(); } catch(e){} });
 jumpFix();
 window.addEventListener("hashchange", route);
-route(); topFind(); backBtn(); jumpGo(); try { btBar(); } catch(e){}
+route(); topFind(); backBtn(); jumpGo(); try { btBar(); } catch(e){} try { askInit(); } catch(e){}
 </script>
 
 <script>
