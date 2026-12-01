@@ -4302,10 +4302,8 @@ function askUnits(t, st){
 }
 const ASK_RULES = [
   [/not homed|unhomed|haven.?t been homed|no home|without a home|missing (a )?(home|location|spot)|not located|need(s)? a home/, st => ({t:`Here's every ${st} unit that still needs a home spot, by brand.`, l:[["Not homed yet", "#nothome/" + slug(st)]]})],
-  [/\bhom(e|ing)\b|location|where (is|are|do)|move (a |the )?unit|spot/, st => ({t:"To home units, pick a spot on the store map and check the units that are there. On a single unit's DT, tap Update location.", l:[["Home many units", "#homing/" + slug(st)], ["Not homed yet", "#nothome/" + slug(st)]]})],
-  [/print|tag|hang ?tag|sticker|snub/, st => ({t:"Tags to print has every tag waiting on your store. Type a unit number or the last 4 of a serial here and I can request a tag for it.", l:[["Tags to print", "#tags/" + slug(st)]]})],
   [/fire ?sale|clearance|aged|old units/, st => ({t:"Open Inventory and set the last box to Fire Sale.", l:[["Inventory", "#inventory/" + slug(st)]]})],
-  [/inventory|find|search|look ?up|serial|in stock|count/, st => ({t:"Inventory finds any unit by the last 4 of a serial, a model, or a photo of the serial plate.", l:[["Inventory", "#inventory/" + slug(st)]]})],
+  [/print|tag|hang ?tag|sticker|snub/, st => ({t:"Tags to print has every tag waiting on your store. Type a unit number or the last 4 of a serial here and I can request a tag for it.", l:[["Tags to print", "#tags/" + slug(st)]]})],
   [/price|discount|lower|match|deal|cheaper/, st => ({t:"Open the unit's DT and tap Ask for a new price. Brandon approves it and the tag updates. Type the unit number or serial here and I'll take you to it.", l:[]})],
   [/financ|lender|apply|sheffield|terrace|koalafi|acima|snap|credit|lease|payment|qr/, st => ({t:`The ${st} store page has the Apply buttons and lender QR codes for customers.`, l:[["Store page", "#store/" + slug(st)]]})],
   [/compare|versus|\bvs\b|competitor|like model|other brand/, () => ({t:"Spark Compare shows like models across brands. Every DT also has Compare like models at the bottom.", l:[["Spark Compare", "https://spark-compare.pages.dev"]]})],
@@ -4313,7 +4311,9 @@ const ASK_RULES = [
   [/chat|message|team talk/, () => ({t:"Team chat has a room for your store plus Announcements.", l:[["Team chat", "#chat"]]})],
   [/today|to ?do|my day|what should i/, () => ({t:"Today shows what needs you right now.", l:[["Today", "#today"]]})],
   [/how do i|new here|getting started|tour|learn|train/, () => ({t:"Start here walks through the DT step by step.", l:[["Start here", "#start"]]})],
-  [/all stores|other store|switch store/, () => ({t:"Pick any store.", l:[["Stores", "#stores"]]})]
+  [/all stores|other store|switch store/, () => ({t:"Pick any store.", l:[["Stores", "#stores"]]})],
+  [/inventory|find|search|look ?up|serial|in stock|count/, st => ({t:"Inventory finds any unit by the last 4 of a serial, a model, or a photo of the serial plate.", l:[["Inventory", "#inventory/" + slug(st)]]})],
+  [/\bhom(e|ing)\b|location|where (is|are|do)|move (a |the )?unit|spot/, st => ({t:"To home units, pick a spot on the store map and check the units that are there. On a single unit's DT, tap Update location.", l:[["Home many units", "#homing/" + slug(st)], ["Not homed yet", "#nothome/" + slug(st)]]})]
 ];
 const ASK_FB = /idea|suggest|wish|should|bug|broken|not working|doesn.?t work|won.?t|can.?t|problem|error|feature|can you (make|add|build)|please add|would be nice|feedback/;
 function askAnswer(q){
