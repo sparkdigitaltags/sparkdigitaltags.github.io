@@ -3883,7 +3883,7 @@ function adminHome(){
       ${live ? `<div class="admnums"><span><b>${mine.length}</b> units</span><span><b>${mine.filter(u => u.fire).length}</b> Fire Sale</span></div><a class="admbtn" href="#store/${slug(st)}">Open store page</a>${tbCount(st) ? `<a class="admbtn" href="#tags/${slug(st)}" style="margin-left:6px">Tags to print (${tbCount(st)})</a>` : ""}` : `<div class="admmut" style="margin-top:8px">${["Mowers Inc","Taylor"].includes(i.dba) ? "Paused (team side frozen; lender QR codes still work)" : "Not on digital tags yet"}</div>`}</div>`; }).join("");
   const list = units.slice(0, 150).map(u => `<li><a href="#${esc(u.id)}">${u.fire ? `<span class="admfire">Fire Sale</span> ` : ""}${esc(u.m + " " + u.name)}</a><small>${esc(u.store)}, unit ${esc(u.unit)}${u.serial ? ", SN " + esc(String(u.serial).slice(-4)) : ""}</small></li>`).join("");
   app.innerHTML = `${ADMIN_CSS}<div class="adm"><div class="admh"><img src="/m/icon-192.png" alt=""><div><b>Spark Admin</b><small>${all.length} units across ${STORES.length} live locations</small></div></div>
-    <div class="admlinks"><a href="#brief"><b>Brandon's Brief ›</b></a> &nbsp; <a href="#team">Team activity ›</a> &nbsp; <a href="#admin@admdash">Activity dashboard ›</a> &nbsp; <a href="#tags/denton">Tags to print ›</a> &nbsp; <a href="#lenders">Spark Lenders ›</a> &nbsp; <a href="#inventory">Inventory ›</a>${isAdm() ? ` &nbsp; <a href="#lab">Lab ›</a>` : ""}${chatOn() ? ` &nbsp; <a href="#chat">Team chat ›</a>` : ""}</div><section id="admkid" class="kid"><p class="admmut">Loading who is using the DTs...</p></section><div id="todo"></div><div id="blk"></div>
+    <button id="admInvite" type="button" style="display:block;width:100%;max-width:420px;margin:10px 0 4px;border:0;border-radius:14px;padding:15px;font:700 17px system-ui,sans-serif;background:#e8590c;color:#fff;cursor:pointer">+ Invite a new user</button><div class="admlinks"><a href="#brief"><b>Brandon's Brief ›</b></a> &nbsp; <a href="#team">Team activity ›</a> &nbsp; <a href="#admin@admdash">Activity dashboard ›</a> &nbsp; <a href="#tags/denton">Tags to print ›</a> &nbsp; <a href="#lenders">Spark Lenders ›</a> &nbsp; <a href="#inventory">Inventory ›</a>${isAdm() ? ` &nbsp; <a href="#lab">Lab ›</a>` : ""}${chatOn() ? ` &nbsp; <a href="#chat">Team chat ›</a>` : ""}</div><section id="admkid" class="kid"><p class="admmut">Loading who is using the DTs...</p></section><div id="todo"></div><div id="blk"></div>
     <input id="admq" type="search" placeholder="Search brand, model, unit or serial" value="${esc(ADM.q)}">
     <div class="admf">${opts("dba", Object.values(LOC_INFO).map(i => i.dba), "All brands (DBA)")}${opts("state", Object.values(LOC_INFO).map(i => i.state), "All states")}
       ${opts("loc", Object.keys(LOC_INFO).filter(st => (!ADM.dba || LOC_INFO[st].dba === ADM.dba) && (!ADM.state || LOC_INFO[st].state === ADM.state)), "All locations")}
@@ -4250,5 +4250,125 @@ window.addEventListener("hashchange", route);
 route(); topFind(); backBtn(); jumpGo(); try { btBar(); } catch(e){}
 </script>
 
+<script>
+/* Spark Invite (Dec 1 2026): one invite form shared by Digital Tags, Compare and Lender Launch.
+   Asks for name, cell, email, role (ISR, BM, TM, GM), then brand for a GM or store for everyone else,
+   and builds the person's install link plus a ready to send text and email. */
+(function(){
+if(window.SparkInvite)return;
+var IV_BR=[["LSM","LSM Outdoor Power",["Burleson","Colleyville","Denton","Farmers Branch","Keller","Lewisville","Renfro","San Antonio"]],
+["ATS","ATS Outdoors",["Weatherford","Springtown","Tyler","Gatesville"]],
+["LNDS","Landscape Supply",["Waco"]],
+["MINC","Mowers Inc",["Belleview","Bradenton","Lake Hamilton","Lakeland","Naples","Sarasota","Tampa"]],
+["TAY","Georgia Taylor",["Augusta","Waynesboro"]],
+["LOTP","Louisville Outdoor Turf",["Louisville","Shelbyville"]],
+["GAUT","Gautreaux's",["Baton Rouge","Gonzales"]]];
+var ROLES=[["ISR","ISR"],["BM","BM"],["TM","Team member"],["GM","GM"]];
+var CSS=".iv-ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:2147483000;font:16px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}"+
+".iv-in{background:#fff;color:#16181d;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px 28px;max-height:92vh;overflow:auto;box-sizing:border-box}"+
+".iv-in *{box-sizing:border-box}.iv-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}"+
+".iv-hd h3{margin:0;font-size:20px}.iv-x{border:0;background:#f1f2f4;border-radius:999px;width:40px;height:40px;font-size:20px;cursor:pointer;color:#16181d}"+
+".iv-l{display:block;font-size:13px;font-weight:700;color:#6b7280;margin:12px 0 5px}"+
+".iv-f{width:100%;font:inherit;font-size:16px;border:1px solid #d6d9de;border-radius:12px;padding:11px 12px;background:#fff;color:#16181d}"+
+".iv-chips{display:flex;flex-wrap:wrap;gap:8px}.iv-c{border:1px solid #d6d9de;background:#fff;color:#16181d;border-radius:999px;padding:9px 15px;font-weight:700;font-size:15px;font-family:inherit;min-height:44px;cursor:pointer}"+
+".iv-c.on{background:#e8590c;border-color:#e8590c;color:#fff}"+
+".iv-b{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-weight:700;font-size:17px;font-family:inherit;background:#e8590c;color:#fff;margin-top:14px;cursor:pointer;text-align:center;text-decoration:none}"+
+".iv-b.g{background:#fff;color:#16181d;border:1px solid #d6d9de;margin-top:10px;font-size:16px;padding:13px}"+
+".iv-row{display:flex;gap:8px}.iv-row>*{flex:1}"+
+".iv-err{color:#b91c1c;font-weight:700;margin-top:10px;min-height:1em}"+
+".iv-card{background:#f6f7f9;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-top:12px}"+
+".iv-card b{display:block;margin-bottom:4px}.iv-link{word-break:break-all;font-weight:700;color:#1d4ed8}"+
+".iv-step{margin:10px 0 0;padding-left:20px}.iv-step li{margin:6px 0}.iv-warn{background:#fff6e0;color:#8a4b06;border-radius:10px;padding:10px;margin-top:10px;font-size:14px;font-weight:600}"+
+"textarea.iv-f{min-height:170px;font-size:15px}";
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function digits(s){return String(s||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"")}
+function nice(d){return d.length===10?"("+d.slice(0,3)+") "+d.slice(3,6)+" "+d.slice(6):d}
+function brandOf(store){for(var i=0;i<IV_BR.length;i++)if(IV_BR[i][2].indexOf(store)>-1)return IV_BR[i];return null}
+function cp(txt,btn){function ok(){if(btn){var o=btn.textContent;btn.textContent="Copied";setTimeout(function(){btn.textContent=o},1300)}}
+  try{navigator.clipboard.writeText(txt).then(ok,function(){fb(txt);ok()})}catch(e){fb(txt);ok()}}
+function fb(t){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e){}a.remove()}
+function open(cfg){
+  if(!document.getElementById("iv-css")){var s=document.createElement("style");s.id="iv-css";s.textContent=CSS;document.head.appendChild(s)}
+  var old=document.getElementById("iv-ov");if(old)old.remove();
+  var ov=document.createElement("div");ov.id="iv-ov";ov.className="iv-ov";ov.innerHTML='<div class="iv-in" id="iv-in"></div>';document.body.appendChild(ov);
+  ov.addEventListener("click",function(e){if(e.target===ov)ov.remove()});
+  var P={name:"",cell:"",email:"",role:"",brand:"",store:""};
+  function form(err){
+    var storeOpts='<option value="">Pick their store</option>'+IV_BR.map(function(b){return '<optgroup label="'+esc(b[1])+'">'+b[2].map(function(s){return '<option'+(P.store===s?' selected':'')+'>'+esc(s)+'</option>'}).join("")+'</optgroup>'}).join("");
+    var h='<div class="iv-hd"><h3>Invite to '+esc(cfg.name)+'</h3><button class="iv-x" data-iv="x" aria-label="Close">&times;</button></div>'+
+    '<label class="iv-l" for="iv-n">Full name</label><input class="iv-f" id="iv-n" autocomplete="off" value="'+esc(P.name)+'" placeholder="First and last name">'+
+    '<label class="iv-l" for="iv-p">Cell</label><input class="iv-f" id="iv-p" type="tel" inputmode="tel" autocomplete="off" value="'+esc(P.cell)+'" placeholder="10 digit cell">'+
+    '<label class="iv-l" for="iv-e">Email'+(cfg.needEmail?'':' (optional)')+'</label><input class="iv-f" id="iv-e" type="email" inputmode="email" autocomplete="off" value="'+esc(P.email)+'" placeholder="name@company.com">'+
+    '<span class="iv-l">Role</span><div class="iv-chips">'+ROLES.map(function(r){return '<button class="iv-c'+(P.role===r[0]?' on':'')+'" data-role="'+r[0]+'">'+r[1]+'</button>'}).join("")+'</div>';
+    if(P.role==="GM")h+='<span class="iv-l">Brand</span><div class="iv-chips">'+IV_BR.map(function(b){return '<button class="iv-c'+(P.brand===b[0]?' on':'')+'" data-brand="'+b[0]+'">'+esc(b[1])+'</button>'}).join("")+'</div>';
+    else if(P.role)h+='<label class="iv-l" for="iv-s">Store</label><select class="iv-f" id="iv-s">'+storeOpts+'</select>';
+    h+='<div class="iv-err" id="iv-err">'+esc(err||"")+'</div><button class="iv-b" data-iv="go">Create invite</button>';
+    document.getElementById("iv-in").innerHTML=h;
+  }
+  function grab(){var n=document.getElementById("iv-n");if(!n)return;P.name=n.value.trim();P.cell=document.getElementById("iv-p").value.trim();P.email=document.getElementById("iv-e").value.trim();var s=document.getElementById("iv-s");if(s)P.store=s.value}
+  function result(){
+    var d=digits(P.cell),first=P.name.split(/\s+/)[0],b=P.role==="GM"?IV_BR.filter(function(x){return x[0]===P.brand})[0]:brandOf(P.store);
+    var p={name:P.name,first:first,cell:d,cellNice:nice(d),last4:d.slice(-4),email:P.email,role:P.role,roleName:ROLES.filter(function(r){return r[0]===P.role})[0][1],
+      brand:b?b[0]:"",brandName:b?b[1]:"",stores:P.role==="GM"&&b?b[2]:[P.store],store:P.role==="GM"?"":P.store};
+    p.where=P.role==="GM"?p.brandName+" (all stores)":P.store+(b?", "+b[1]:"");
+    var link=cfg.link(p),warn=cfg.warn?cfg.warn(p):"",msg=cfg.msg(p,link),sub="Your Spark "+cfg.name+" invite";
+    var h='<div class="iv-hd"><h3>Invite ready</h3><button class="iv-x" data-iv="x" aria-label="Close">&times;</button></div>'+
+    '<div class="iv-card"><b>'+esc(p.name)+'</b>'+esc(p.roleName)+', '+esc(p.where)+'<br>'+esc(p.cellNice)+(p.email?'<br>'+esc(p.email):'')+'</div>'+
+    (warn?'<div class="iv-warn">'+warn+'</div>':'')+
+    '<div class="iv-card"><b>Their install link</b><a class="iv-link" href="'+esc(link)+'" target="_blank">'+esc(link)+'</a><button class="iv-b g" data-cp="link">Copy link</button></div>'+
+    '<label class="iv-l" for="iv-m">Message (edit if you want)</label><textarea class="iv-f" id="iv-m">'+esc(msg)+'</textarea>'+
+    '<div class="iv-row"><a class="iv-b" id="iv-sms" href="#">Text it</a><a class="iv-b" id="iv-gm" target="_blank" href="#" style="background:#16181d">Email it</a></div>'+
+    '<button class="iv-b g" data-cp="msg">Copy message</button>'+
+    '<div class="iv-card"><b>Give them access</b>'+cfg.access(p)+'</div>'+
+    '<button class="iv-b g" data-iv="again">Invite someone else</button>';
+    document.getElementById("iv-in").innerHTML=h;
+    function links(){var m=document.getElementById("iv-m").value;
+      document.getElementById("iv-sms").href="sms:"+d+"?&body="+encodeURIComponent(m);
+      document.getElementById("iv-gm").href="https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(p.email)+"&su="+encodeURIComponent(sub)+"&body="+encodeURIComponent(m)}
+    links();document.getElementById("iv-m").addEventListener("input",links);
+    ov._link=link;ov._p=p;
+    if(cfg.done)try{cfg.done(p,link)}catch(e){}
+  }
+  ov.addEventListener("click",function(e){
+    var t=e.target.closest("button,a");if(!t||!ov.contains(t))return;
+    if(t.dataset.iv==="x"){ov.remove();return}
+    if(t.dataset.role){grab();P.role=t.dataset.role;form();return}
+    if(t.dataset.brand){grab();P.brand=t.dataset.brand;form();return}
+    if(t.dataset.cp==="link"){cp(ov._link,t);return}
+    if(t.dataset.cp==="msg"){cp(document.getElementById("iv-m").value,t);return}
+    if(t.dataset.cpx){cp(t.dataset.cpx,t);return}
+    if(t.dataset.iv==="again"){P={name:"",cell:"",email:"",role:"",brand:"",store:""};form();return}
+    if(t.dataset.iv==="go"){grab();
+      if(P.name.split(/\s+/).length<2)return form("Add their first and last name.");
+      if(digits(P.cell).length!==10)return form("Cell needs 10 digits.");
+      if(cfg.needEmail&&!/^\S+@\S+\.\S+$/.test(P.email))return form("Add their email. "+cfg.name+" access goes by email.");
+      if(P.email&&!/^\S+@\S+\.\S+$/.test(P.email))return form("That email does not look right.");
+      if(!P.role)return form("Pick their role.");
+      if(P.role==="GM"&&!P.brand)return form("Pick their brand.");
+      if(P.role!=="GM"&&!P.store)return form("Pick their store.");
+      result();}
+  });
+  form();
+}
+window.SparkInvite={open:open,brands:IV_BR,esc:esc};
+})();
+
+/* DT invite button on Spark Admin (Brandon Dec 1 2026) */
+(function(){
+var DT_LIVE=["Burleson","Colleyville","Denton","Farmers Branch","Keller","Lewisville","Renfro","Weatherford","Springtown","Tyler","Gatesville","Waco","Louisville","Shelbyville"];
+var SHEET="https://docs.google.com/spreadsheets/d/1EmQCa_OYdPNMSKrOI4qF67QK8rnX4aukLiRr51U-K8A/edit";
+var base="https://sparkdigitaltags.github.io/";
+function sl(s){return s.toLowerCase().replace(/[^a-z0-9]/g,"")}
+var CFG={name:"Digital Tags",needEmail:false,
+ link:function(p){if(p.role==="GM"){var live=p.stores.filter(function(s){return DT_LIVE.indexOf(s)>-1});return live.length?base+"#store/"+sl(live[0]):base+"#stores"}
+   return DT_LIVE.indexOf(p.store)>-1?base+"#store/"+sl(p.store):base+"#stores"},
+ warn:function(p){var off=p.stores.filter(function(s){return DT_LIVE.indexOf(s)<0});if(!off.length)return "";
+   return (off.length===p.stores.length?"Not on the DT yet: ":"Some stores are not on the DT yet: ")+SparkInvite.esc(off.join(", "))+". The link works, but they will not see units there until the store goes live."},
+ msg:function(p,l){return "Hi "+p.first+", you are invited to Spark Digital Tags (the DT).\n\n1. Open this link on your phone: "+l+"\n2. Tap Install app. If you do not see it, tap the Chrome menu, then Add to home screen, then Install.\n3. Tap Team sign in and enter your store PIN and your code. Your code is the last 4 of your cell: "+p.last4+". Ask your BM or me for the store PIN.\n\nBrandon"},
+ access:function(p){var row=[p.name,p.roleName,p.role==="GM"?p.brandName+" (all stores)":p.store,"Code "+p.last4,p.cellNice,p.email].filter(Boolean).join(", ");var e=SparkInvite.esc;
+   return '<div>Their code only works once they are on the DT team list.</div><ol class="iv-step"><li>Tap Copy team details.</li><li>Paste it to Claude in your Lender Launch chat, or add it to the Team tab in the <a href="'+SHEET+'" target="_blank">PINs sheet</a>.</li></ol><button class="iv-b g" data-cpx="Add to the DT team list: '+e(row)+'">Copy team details</button>'}};
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#admInvite")&&window.SparkInvite)SparkInvite.open(CFG)});
+})();
+</script>
 </body>
 </html>
