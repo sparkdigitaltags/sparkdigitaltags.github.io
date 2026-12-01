@@ -4310,10 +4310,10 @@ const ASK_RULES = [
   [/post|social|facebook|marketplace|instagram|tiktok/, st => ({t:"Post this store's units with an approved picture and caption.", l:[["Store posts", "#post/" + slug(st)]]})],
   [/chat|message|team talk/, () => ({t:"Team chat has a room for your store plus Announcements.", l:[["Team chat", "#chat"]]})],
   [/today|to ?do|my day|what should i/, () => ({t:"Today shows what needs you right now.", l:[["Today", "#today"]]})],
-  [/how do i|new here|getting started|tour|learn|train/, () => ({t:"Start here walks through the DT step by step.", l:[["Start here", "#start"]]})],
   [/all stores|other store|switch store/, () => ({t:"Pick any store.", l:[["Stores", "#stores"]]})],
   [/inventory|find|search|look ?up|serial|in stock|count/, st => ({t:"Inventory finds any unit by the last 4 of a serial, a model, or a photo of the serial plate.", l:[["Inventory", "#inventory/" + slug(st)]]})],
-  [/\bhom(e|ing)\b|location|where (is|are|do)|move (a |the )?unit|spot/, st => ({t:"To home units, pick a spot on the store map and check the units that are there. On a single unit's DT, tap Update location.", l:[["Home many units", "#homing/" + slug(st)], ["Not homed yet", "#nothome/" + slug(st)]]})]
+  [/\bhom(e|ing)\b|location|where (is|are|do)|move (a |the )?unit|spot/, st => ({t:"To home units, pick a spot on the store map and check the units that are there. On a single unit's DT, tap Update location.", l:[["Home many units", "#homing/" + slug(st)], ["Not homed yet", "#nothome/" + slug(st)]]})],
+  [/how do i|new here|getting started|tour|learn|train/, () => ({t:"Start here walks through the DT step by step.", l:[["Start here", "#start"]]})]
 ];
 const ASK_FB = /idea|suggest|wish|should|bug|broken|not working|doesn.?t work|won.?t|can.?t|problem|error|feature|can you (make|add|build)|please add|would be nice|feedback/;
 function askAnswer(q){
