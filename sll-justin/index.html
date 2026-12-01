@@ -11,49 +11,56 @@
 <link rel="manifest" href="/sll-justin/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/m/sll-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/m/sll-192.png">
-<link rel="icon" type="image/png" sizes="32x32" href="/m/sll-32.png">
 <script>
-var APP="https://claude.ai/artifact/XekvMYRKGwW58Nk8qEoG3d", KEY="sll_installed_sll_justin";
+var APP="https://claude.ai/artifact/XekvMYRKGwW58Nk8qEoG3d";
 var standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
-var fromIcon=/[?&]app=1/.test(location.search);
-var done=false;try{done=localStorage.getItem(KEY)==="1"}catch(e){}
-if(standalone||fromIcon||(done&&!/[?&]setup/.test(location.search)))location.replace(APP);
+if(standalone||/[?&]app=1/.test(location.search))location.replace(APP);
 </script>
 <style>
 body{margin:0;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#16181d;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center}
-.box{text-align:center;padding:28px;max-width:380px}
-img{width:112px;height:112px;border-radius:26px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
-h1{font-size:24px;margin:18px 0 6px}
-p{color:#c7cad1;margin:0 0 22px}
-button{width:100%;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:700;background:#e8590c;color:#fff;cursor:pointer}
-.help{margin-top:16px;font-size:14px;color:#c7cad1;display:none;text-align:left;background:#22252c;border-radius:12px;padding:14px}
-a{color:#ffb98a}
+.box{text-align:center;padding:28px 22px;max-width:400px;width:100%}
+.ic{width:120px;height:120px;border-radius:28px;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+h1{font-size:26px;margin:18px 0 6px}
+p{color:#c7cad1;margin:0 0 24px}
+button,.b2{display:block;width:100%;border:0;border-radius:14px;padding:17px;font-size:19px;font-weight:700;background:#e8590c;color:#fff;cursor:pointer;text-decoration:none;box-sizing:border-box}
+.b2{background:#2a2e36;font-size:16px;padding:14px;margin-top:12px}
+.help{margin-top:16px;font-size:16px;color:#e5e7eb;display:none;text-align:left;background:#22252c;border-radius:12px;padding:16px}
+.help ol{margin:8px 0 0;padding-left:22px}.help li{margin:8px 0}
+.k{display:inline-block;background:#3a3e47;border-radius:6px;padding:0 7px;font-weight:700}
 </style>
 </head>
 <body>
 <div class="box">
-<img src="/m/sll-180.png" alt="Spark">
+<img class="ic" src="/m/sll-512.png" alt="">
 <h1>Spark Lender Status</h1>
-<p id="msg">Tap below to add the Spark app to this device.</p>
+<p id="msg">One tap puts the Spark app on this device.</p>
 <button id="go">Install app</button>
 <div class="help" id="help"></div>
-<p style="margin-top:18px;font-size:14px"><a href="#" id="open">Already installed? Open the app</a></p>
+<a class="b2" href="https://claude.ai/artifact/XekvMYRKGwW58Nk8qEoG3d" id="open">Already installed? Open it</a>
 </div>
 <script>
+{
 var ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-var win=/Windows/.test(ua), mac=/Macintosh/.test(ua)&&!ios, deferred=null;
-function mark(){try{localStorage.setItem(KEY,"1")}catch(e){}}
-function help(h){var el=document.getElementById("help");el.innerHTML=h;el.style.display="block"}
+var android=/Android/.test(ua), samsung=/SamsungBrowser/.test(ua), inapp=/; wv\)|FBAN|FBAV|Instagram|Claude/i.test(ua);
+var win=/Windows/.test(ua), deferred=null, waiting=false;
+var MC="/sll-justin/Spark-Lender-Status.mobileconfig", URLF="/sll-justin/Spark-Lender-Status.url";
+var go=document.getElementById("go"), msg=document.getElementById("msg");
+function help(h){var el=document.getElementById("help");el.innerHTML=h;el.style.display="block";el.scrollIntoView({behavior:"smooth",block:"nearest"})}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sll-justin/sw.js",{scope:"/sll-justin/"}).catch(function(){});
-addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferred=e});
-addEventListener("appinstalled",function(){mark();document.getElementById("msg").textContent="Installed. Look for the Spark icon.";});
-document.getElementById("open").onclick=function(e){e.preventDefault();mark();location.replace(APP)};
-document.getElementById("go").onclick=function(){
-  if(ios){mark();location.href="/sll-justin/Spark-Lender-Status.mobileconfig";help("Next: open <b>Settings</b>, tap <b>Profile Downloaded</b>, then <b>Install</b>. The Spark icon appears on your Home Screen.");return}
-  if(deferred){deferred.prompt();deferred.userChoice.then(function(c){if(c.outcome==="accepted")mark()});deferred=null;return}
-  if(win){mark();var a=document.createElement("a");a.href="/sll-justin/Spark-Lender-Status.url";a.download="Spark Lender Status.url";document.body.appendChild(a);a.click();a.remove();help("Drag <b>Spark Lender Status</b> from your Downloads onto your desktop. It has the Spark icon.");return}
-  help(mac?"In Chrome, open the menu, then <b>Cast, save and share</b>, then <b>Install page as app</b>. In Safari, choose <b>File</b>, then <b>Add to Dock</b>.":"In Chrome, open the menu and tap <b>Add to Home screen</b>.");
+addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferred=e;if(waiting){waiting=false;go.textContent="Install app";fire()}});
+addEventListener("appinstalled",function(){msg.textContent="Installed. The Spark icon is on your home screen.";go.style.display="none";document.getElementById("help").style.display="none"});
+function fire(){deferred.prompt();deferred.userChoice.then(function(c){if(c.outcome!=="accepted")msg.textContent="No problem. Tap Install app any time."});deferred=null}
+var ANDROID_HELP="Chrome did not offer the one tap install. Do this instead:<ol><li>Tap the <span class='k'>&#8942;</span> three dots in the top right corner.</li><li>Tap <b>Add to home screen</b>.</li><li>Pick <b>Install</b>. Do not pick Create shortcut, that is the one that puts the Chrome logo on the icon.</li></ol>If you already installed it, look for the Spark icon on your home screen or in your app drawer.";
+go.onclick=function(){
+  if(inapp){help("Open this page in Chrome first. Tap the <span class='k'>&#8942;</span> menu and pick <b>Open in Chrome</b> (or copy this link into Chrome), then tap Install app.");return}
+  if(ios){if(MC){location.href=MC;help("Your iPhone will say a profile was downloaded.<ol><li>Open the <b>Settings</b> app (the gray gear).</li><li>Tap <b>Profile Downloaded</b> near the top.</li><li>Tap <b>Install</b>, enter your passcode, tap <b>Install</b> again.</li></ol>The Spark icon is now on your Home Screen.")}else help("<ol><li>Tap the <b>Share</b> button (square with an arrow) at the bottom of Safari.</li><li>Tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>");return}
+  if(deferred){fire();return}
+  if(android&&!samsung){waiting=true;go.textContent="Getting ready...";setTimeout(function(){if(waiting){waiting=false;go.textContent="Install app";help(ANDROID_HELP)}},2500);return}
+  if(samsung){help("You are in Samsung Internet. Tap the <span class='k'>&#9776;</span> menu at the bottom, then <b>Add page to</b>, then <b>Home screen</b>. Or open this page in Chrome for the one tap install.");return}
+  if(win&&URLF){var a=document.createElement("a");a.href=URLF;a.download="Spark Lender Status.url";document.body.appendChild(a);a.click();a.remove();help("Drag <b>Spark Lender Status</b> from your Downloads onto your desktop. It has the Spark icon.");return}
+  help("In Chrome or Edge, click the install icon at the right end of the address bar, or open the menu and choose <b>Install</b>.");
 };
+}
 </script>
 </body>
 </html>
