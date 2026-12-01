@@ -1,0 +1,85 @@
+{
+ "items": [
+  {
+   "lender": "Synchrony",
+   "doc": "Additional Location form",
+   "stores": [
+    "Lake Hamilton"
+   ],
+   "via": "PandaDoc",
+   "sent": "11/30/2026",
+   "note": "",
+   "after": "Brandon submits to Synchrony National Sales. Training with Sheri Webb 12/14."
+  },
+  {
+   "lender": "Synchrony",
+   "doc": "Additional Location form (both LA stores)",
+   "stores": [
+    "GAUT Baton Rouge",
+    "GAUT Gonzales"
+   ],
+   "via": "PandaDoc",
+   "sent": "11/30/2026",
+   "note": "",
+   "after": "Brandon submits to Synchrony National Sales. Training with Shane Gautreaux 12/14."
+  },
+  {
+   "lender": "Sheffield",
+   "doc": "Dealer Registration Package (DRP)",
+   "stores": [
+    "GAUT Baton Rouge"
+   ],
+   "via": "PandaDoc",
+   "sent": "11/30/2026",
+   "note": "",
+   "after": "Brandon sends to Sheffield Dealer Setup for a dealer number."
+  },
+  {
+   "lender": "Sheffield",
+   "doc": "Dealer Registration Package (DRP)",
+   "stores": [
+    "GAUT Gonzales"
+   ],
+   "via": "PandaDoc",
+   "sent": "11/30/2026",
+   "note": "",
+   "after": "Brandon sends to Sheffield Dealer Setup for a dealer number."
+  },
+  {
+   "lender": "Terrace",
+   "doc": "Partner Agreement",
+   "stores": [
+    "LSM San Antonio",
+    "GAUT Baton Rouge",
+    "GAUT Gonzales"
+   ],
+   "via": "PandaDoc",
+   "sent": "",
+   "note": "Sent for the LA and San Antonio locations.",
+   "after": "Brandon submits to Terrace so the stores can go live."
+  },
+  {
+   "lender": "Koalafi",
+   "doc": "Lender docs",
+   "stores": [
+    "GAUT Gonzales"
+   ],
+   "via": "Koalafi email",
+   "sent": "12/1/2026",
+   "note": "Look for the email from no-reply@koalafi.com called Important Documents from Koalafi, then tap Dealer Form.",
+   "after": ""
+  },
+  {
+   "lender": "Koalafi",
+   "doc": "Lender docs",
+   "stores": [
+    "GAUT Baton Rouge"
+   ],
+   "via": "Koalafi email",
+   "sent": "12/1/2026",
+   "note": "Look for the email from no-reply@koalafi.com called Important Documents from Koalafi, then tap Dealer Form.",
+   "after": ""
+  }
+ ],
+ "updated": "12/1/2026 9:22 AM"
+}
