@@ -1,31 +1,6 @@
 {
  "items": [
   {
-   "lender": "Synchrony",
-   "doc": "Additional Location form",
-   "stores": [
-    "Lake Hamilton"
-   ],
-   "via": "PandaDoc",
-   "sent": "11/30/2026",
-   "note": "",
-   "after": "Brandon submits to Synchrony National Sales. Training with Sheri Webb 12/14.",
-   "lk": "kf3DRaCekI9PIU7AXEP8zRkT1Ks/u3LyUIvEJgP0S2fXSaKwc0yuCEf++YKAbVOHVS5uz4t4S/thyarGw9CMbdrESQyfxK3Gqtj8ZD/KvW7Of6e4yD6HcjgZQ+hoTSU/8Zmej/GLFGzbgjCfQmT5"
-  },
-  {
-   "lender": "Synchrony",
-   "doc": "Additional Location form (both LA stores)",
-   "stores": [
-    "GAUT Baton Rouge",
-    "GAUT Gonzales"
-   ],
-   "via": "PandaDoc",
-   "sent": "11/30/2026",
-   "note": "",
-   "after": "Brandon submits to Synchrony National Sales. Training with Shane Gautreaux 12/14.",
-   "lk": "DVbK6LM7parkajYgSgiWFZvzuA/C5W6mzHe3GRynA4qiXzYifC5Lv4xBbQMYMvNA5Kw35xb8EPHiOsz/FGwNRKdRlx+ZOeLmpNJr7kEN2yEhgqclvCDD4cqn6fvB4E4mgFKCoatAwl38rlTVL/Ij"
-  },
-  {
    "lender": "Sheffield",
    "doc": "Dealer Registration Package (DRP)",
    "stores": [
@@ -35,7 +10,7 @@
    "sent": "11/30/2026",
    "note": "",
    "after": "Brandon sends to Sheffield Dealer Setup for a dealer number.",
-   "lk": "zYCGf3nODr27kojaDQhufB/BbnoN5GaEp/atfLJeIT8eKRhKPCBIte8cDMByqB/N/QQB6q6NrD6xGXytiPPVe6G6RCY0mRpdj1x6iOshbfs0hw62gw5OQEA1bI6UUGD0wplDdcTSM4FqIPygxqnx"
+   "lk": "wIL8xXCtdJ3RXhUCbrMC4pOlPDK6gZ9fAas1rTK7arHXQoFmfy2N5nJae7DMvSv3XdsZntYVZP8V6l7MqNEU0aL565lXYuWqSALW9MjjO7o18rZCH+OrFghKHTTIEstgighxxfBxQ+nU+XD4vvlF"
   },
   {
    "lender": "Sheffield",
@@ -47,7 +22,7 @@
    "sent": "11/30/2026",
    "note": "",
    "after": "Brandon sends to Sheffield Dealer Setup for a dealer number.",
-   "lk": "+dvi04IPftUe21K5r5yrRNCyzx1jmcEP5IwWsdPlW8VA8uf44cwTzHbF9aiLuJKHXZp9pB9wQJMuYd3stbZErFK1Ynn1STw1RZ8vCjoF7k230uekiuv0c5T5BLrRtN81KHMzxSsXuelR8nj+GqMB"
+   "lk": "Vt8I9siSOjd+gfIdQL18hcyB0hqEUFiz8ujM6H3xErFiMpV3pjW6RIqPSb79jMkZ5MpvWZCTlGvPHdHJQb+fzIut0KEXe5HNx4Eqx2cyZ88+KBCKcrKZEpieudQaS30Dj9YVkkqh+oI/8G873tZF"
   },
   {
    "lender": "Terrace",
@@ -85,10 +60,10 @@
    "after": ""
   }
  ],
- "sig": "2c35b0d51eb5e00fdc98506748c12d02c131e3305bf111e0e17895f7b308a960",
+ "sig": "da8116fab7f899597874b8768269083b2cd78afd80f7fb7d9c7ed5b6f86c1db0",
  "kdf": {
-  "salt": "R2sGQcRNhWVSPgdSPUSK7A==",
+  "salt": "2G5yGiT+olHDFSBIGi5zSA==",
   "iter": 200000
  },
- "updated": "12/1/2026 9:27 AM"
+ "updated": "12/1/2026 2:07 PM"
 }
