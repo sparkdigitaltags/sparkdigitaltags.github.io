@@ -29,6 +29,8 @@ main{max-width:640px;margin:0 auto;padding:14px 12px 40px}
 .how{font-size:14px;margin-top:6px;background:#fff6e0;color:#7c4a03;border-radius:10px;padding:8px 10px}
 .foot{text-align:center;color:var(--mute);font-size:13px;margin-top:16px}
 .empty{padding:22px;text-align:center;font-weight:700}
+.sign{display:block;text-align:center;text-decoration:none;background:var(--brand);color:#fff;font-weight:700;border-radius:12px;padding:13px;margin-top:10px}
+.unl{padding:14px}.row{display:flex;gap:8px;margin-top:10px}.row input{flex:1;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px}.row button{border:0;border-radius:10px;background:#16181d;color:#fff;font-weight:700;padding:0 16px;min-height:44px}.err{color:#b91c1c;font-weight:700;margin-top:6px;font-size:14px}
 </style>
 </head>
 <body>
@@ -38,15 +40,33 @@ main{max-width:640px;margin:0 auto;padding:14px 12px 40px}
 {
 const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const age=d=>{if(!d)return"";const p=d.split("/");if(p.length<3)return"";const n=Math.floor((new Date()-new Date(+p[2],+p[0]-1,+p[1]))/864e5);return n<=0?"Sent today":n===1?"Waiting 1 day":"Waiting "+n+" days"};
-const how=j=>j.note||(j.via==="PandaDoc"?"Sign from the PandaDoc email sent to spark@sparkpowerequipment.com, or tap Sign here in Brandon's email.":"");
-if("serviceWorker" in navigator)navigator.serviceWorker.register("/jon/sw.js",{scope:"/jon/"}).catch(()=>{});
-fetch("jon.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(D=>{
-  const o=D.items||[],g={},ord=[];o.forEach(j=>{if(!g[j.lender]){g[j.lender]=[];ord.push(j.lender)}g[j.lender].push(j)});
+const how=(j,open)=>j.note||(j.via==="PandaDoc"?(open?"Tap Open to sign, or sign from the PandaDoc email sent to spark@sparkpowerequipment.com.":"Sign from the PandaDoc email sent to spark@sparkpowerequipment.com, or tap Sign here in Brandon's email."):"");
+const KS="sll_jon_k";
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function getCode(){let k="";try{const m=location.hash.match(/k=([A-Za-z0-9]+)/);if(m){k=m[1];localStorage.setItem(KS,k);history.replaceState(null,"",location.pathname)}else k=localStorage.getItem(KS)||""}catch(e){}return k}
+async function unlock(code,D){
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(D.kdf.salt),iterations:D.kdf.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  for(const j of D.items){if(!j.lk)continue;const b=b64(j.lk);const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},key,b.slice(12));const u=new TextDecoder().decode(pt);if(/^https:\/\//.test(u))j.url=u}
+}
+let D=null,msg="";
+function render(){
+  const o=D.items||[],g={},ord=[],locked=o.some(j=>j.lk&&!j.url);o.forEach(j=>{if(!g[j.lender]){g[j.lender]=[];ord.push(j.lender)}g[j.lender].push(j)});
   let h=`<div class="hero"><div class="n">${o.length}</div><div class="t">${o.length?"Lender docs waiting on you, Jon. Each one gets a store closer to selling on financing.":"All caught up. Nothing to sign."}</div></div>`;
+  if(locked)h+=`<form class="card unl" id="unl"><b>Show the Open to sign buttons</b><div class="m">Open this page from the link in Brandon's email, or enter the passcode from that email.</div><div class="row"><input id="pc" autocomplete="off" autocapitalize="off" placeholder="Passcode" aria-label="Passcode"><button>Unlock</button></div><div class="err">${esc(msg)}</div></form>`;
   ord.forEach(l=>{h+=`<div class="card"><h2>${esc(l)}</h2>`+g[l].map(j=>{const m=[j.via,j.sent?"sent "+j.sent:""].filter(Boolean).join(", ");
-    return `<div class="it"><div class="d">${esc(j.doc)}</div><div class="m">${esc(j.stores.join(", "))}</div>${m?`<div class="m">${esc(m)}${j.sent?` <span class="age">${age(j.sent)}</span>`:""}</div>`:""}${how(j)?`<div class="how">${esc(how(j))}</div>`:""}${j.after?`<div class="nx"><b>After you sign:</b> ${esc(j.after)}</div>`:""}</div>`}).join("")+`</div>`});
+    return `<div class="it"><div class="d">${esc(j.doc)}</div><div class="m">${esc(j.stores.join(", "))}</div>${m?`<div class="m">${esc(m)}${j.sent?` <span class="age">${age(j.sent)}</span>`:""}</div>`:""}${j.url?`<a class="sign" href="${esc(j.url)}" target="_blank" rel="noopener">Open to sign</a>`:""}${how(j,!!j.url)?`<div class="how">${esc(how(j,!!j.url))}</div>`:""}${j.after?`<div class="nx"><b>After you sign:</b> ${esc(j.after)}</div>`:""}</div>`}).join("")+`</div>`});
   h+=`<div class="foot">Updated ${esc(D.updated||"")}. Questions? Call Brandon at <a href="tel:8177347074">817.734.7074</a>.</div>`;
   document.getElementById("main").innerHTML=h;
+  const f=document.getElementById("unl");if(f)f.onsubmit=async e=>{e.preventDefault();const c=document.getElementById("pc").value.trim();if(!c)return;
+    try{await unlock(c,D);try{localStorage.setItem(KS,c)}catch(x){}msg=""}catch(x){msg="That passcode did not work. Check Brandon's email."}render()};
+}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/jon/sw.js",{scope:"/jon/"}).catch(()=>{});
+const code=getCode();
+fetch("jon.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(async d=>{D=d;
+  if(code&&D.kdf&&D.items.some(j=>j.lk)){try{await unlock(code,D)}catch(e){try{localStorage.removeItem(KS)}catch(x){}}}
+  render();
+  addEventListener("hashchange",async()=>{const c=getCode();if(c&&D.items.some(j=>j.lk&&!j.url)){try{await unlock(c,D);msg=""}catch(e){}render()}});
 }).catch(()=>{document.getElementById("main").innerHTML='<div class="card"><div class="empty">Could not load the list. Pull down to refresh.</div></div>'});
 }
 </script>
