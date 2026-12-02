@@ -2094,8 +2094,8 @@ const PLAT = [
 ];
 function shareLink(u, k){ return SHARE_BASE + "u/" + u.id + ".html?s=" + k; }   // unit link page carries the photo and name for link previews (tools/gen_links.js)
 /* Post price (Brandon Dec 2 2026): MAP on every Facebook post unless the brand has a confirmed MAP lift; then the unit's own price. */
-const MAP_LIFT = [{brand:/^stihl$/i, model:/^RZ/i, ends:"2026-12-31"}];   // STIHL RZ zero turns MAP release through 12/31/26
-const mapLifted = u => MAP_LIFT.some(l => l.brand.test(u.brand) && l.model.test(u.model || "") && Date.now() <= Date.parse(l.ends + "T23:59:59"));
+const mapLifted = u => { const t = new Date().toISOString().slice(0, 10);   // uses the admin MAP off list (MAP_OFF): exclusions, releases, holidays
+  return MAP_OFF.some(r => (!r.ends || t <= r.ends) && r.brand.test(String(u.brand).trim()) && r.model.test(String(u.model || "").trim()) && (!r.tx || TX_STORES.includes(u.store))); };
 const postPrice = u => mapLifted(u) ? (!u.maphide && u.now ? u.now : "") : (u._postMap || (!u.maphide && u.now ? u.now : ""));
 function caption(u, k, personal, who){
   const dba = (u.dba || "LSM Outdoor Power") + " " + u.store;
