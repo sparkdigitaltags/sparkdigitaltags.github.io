@@ -1187,6 +1187,7 @@ function mapEdit(u, r){
       <div class="locmap mapedit" id="emap">${mapSvg(u.store, sel, {edit:true, labels:L})}</div>
       ${M2 && sel ? `<div class="lrow"><button class="ghost" id="mtl">Turn left</button><button class="ghost" id="mtr">Turn right</button></div><div class="lrow"><button class="ghost" id="msm">Smaller</button><button class="ghost" id="mbg">Bigger</button></div>` : ""}
       <div class="lablist">${L.map(([k,n]) => `<div class="labrow${k===sel?" on":""}"><button class="lab" data-s="${esc(k)}"><b>${esc(k)}</b> ${esc(n)}</button>${isReq(k) ? `<span class="req">Required</span>` : `<button class="ghost del" data-d="${esc(k)}">Remove</button>`}</div>`).join("")}</div>
+      ${sel ? (() => { const cur = L.find(x => x[0] === sel); return cur ? `<form id="renf" class="addf"><input id="renn" maxlength="24" value="${esc(cur[1])}" aria-label="Rename ${esc(cur[1])}"><button class="copy" type="submit">Rename</button></form>` : ""; })() : `<div class="locmeta">Tap a label in the list to rename it.</div>`}
       <form id="addf" class="addf"><input id="addn" maxlength="24" placeholder="New label, like Down Below" aria-label="New label name"><button class="copy" type="submit">Add</button></form>
       <div class="lrow"><button class="copy" id="msave">Save map</button><button class="ghost" id="mcancel">Cancel</button></div>
       <div class="lmsg" id="lmsg">${msg ? esc(msg) : ""}</div>`;
@@ -1223,6 +1224,13 @@ function mapEdit(u, r){
     };
     box.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { sel = b.dataset.s; draw(); document.getElementById("emap").scrollIntoView({block:"center", behavior:"smooth"}); });
     box.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { if (L.length <= 1) return draw("A map needs at least one label."); const gone = L.find(a => a[0] === b.dataset.d); L = L.filter(a => a[0] !== b.dataset.d); if (sel === b.dataset.d) sel = ""; draw(M2 && gone ? gone[1] + " removed. Units already set there keep their spot until someone updates them. Tap Save map to keep the change." : ""); });
+    const rf = document.getElementById("renf");   // Rename a label (Brandon Dec 2 2026). The code stays the same, so every unit set there keeps its spot.
+    if (rf) rf.onsubmit = e => { e.preventDefault(); const a = L.find(x => x[0] === sel); if (!a) return;
+      const n = document.getElementById("renn").value.trim().replace(/\s+/g, " ").replace(/[<>"]/g, "");
+      if (!n) return draw("Type a name first.");
+      if (n === a[1]) return draw("That's already the name.");
+      if (L.some(x => x[0] !== sel && x[1].toLowerCase() === n.toLowerCase())) return draw("There's already a label with that name.");
+      const old = a[1]; a[1] = n; draw(old + " is now " + n + ". Units set there keep their spot. Tap Save map when you're done."); };
     document.getElementById("addf").onsubmit = e => { e.preventDefault(); const n = document.getElementById("addn").value.trim().replace(/\s+/g, " ");
       if (!n) return; if (L.length >= 40) return draw("That's the most labels one map can hold.");
       if (L.some(a => a[1].toLowerCase() === n.toLowerCase())) return draw("There's already a label with that name.");
