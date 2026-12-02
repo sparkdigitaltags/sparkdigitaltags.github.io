@@ -4036,7 +4036,7 @@ function adminHome(){
       ${live ? `<div class="admnums"><span><b>${mine.length}</b> units</span><span><b>${mine.filter(u => u.fire).length}</b> Fire Sale</span></div><a class="admbtn" href="#store/${slug(st)}">Open store page</a>${tbCount(st) ? `<a class="admbtn" href="#tags/${slug(st)}" style="margin-left:6px">Tags to print (${tbCount(st)})</a>` : ""}` : `<div class="admmut" style="margin-top:8px">${["Mowers Inc","Taylor"].includes(i.dba) ? "Paused (team side frozen; lender QR codes still work)" : "Not on digital tags yet"}</div>`}</div>`; }).join("");
   const list = units.slice(0, 150).map(u => `<li><a href="#${esc(u.id)}">${u.fire ? `<span class="admfire">Fire Sale</span> ` : ""}${esc(u.m + " " + u.name)}</a><small>${esc(u.store)}, unit ${esc(u.unit)}${u.serial ? ", SN " + esc(String(u.serial).slice(-4)) : ""}</small></li>`).join("");
   app.innerHTML = `${ADMIN_CSS}<div class="adm"><div class="admh"><img src="/m/icon-192.png" alt=""><div><b>Spark Admin</b><small>${all.length} units across ${STORES.length} live locations</small></div></div>
-    <button id="admInvite" type="button" style="display:block;width:100%;max-width:420px;margin:10px 0 4px;border:0;border-radius:14px;padding:15px;font:700 17px system-ui,sans-serif;background:#e8590c;color:#fff;cursor:pointer">+ Invite a new user</button><div class="admlinks"><a href="#brief"><b>Brandon's Brief ›</b></a> &nbsp; <a href="#team">Team activity ›</a> &nbsp; <a href="#admin@admdash">Activity dashboard ›</a> &nbsp; <a href="#tags/denton">Tags to print ›</a> &nbsp; <a href="#lenders">Spark Lenders ›</a> &nbsp; <a href="#inventory">Inventory ›</a>${isAdm() ? ` &nbsp; <a href="#lab">Lab ›</a>` : ""}${chatOn() ? ` &nbsp; <a href="#chat">Team chat ›</a>` : ""}</div><section id="admkid" class="kid"><p class="admmut">Loading who is using the DTs...</p></section><div id="todo"></div><div id="blk"></div>
+    <button id="admInvite" type="button" style="display:block;width:100%;max-width:420px;margin:10px 0 4px;border:0;border-radius:14px;padding:15px;font:700 17px system-ui,sans-serif;background:#e8590c;color:#fff;cursor:pointer">+ Invite a new user</button><div class="admlinks"><a href="#brief"><b>Brandon's Brief ›</b></a> &nbsp; <a href="#team">Team activity ›</a> &nbsp; <a href="#admin@admdash">Activity dashboard ›</a> &nbsp; <a href="#tags/denton">Tags to print ›</a> &nbsp; <a href="#lenders">Spark Lenders ›</a> &nbsp; <a href="#inventory">Inventory ›</a>${isAdm() ? ` &nbsp; <a href="#lab">Lab ›</a> &nbsp; <a href="#mapoff">MAP off list ›</a>` : ""}${chatOn() ? ` &nbsp; <a href="#chat">Team chat ›</a>` : ""}</div><section id="admkid" class="kid"><p class="admmut">Loading who is using the DTs...</p></section><div id="todo"></div><div id="blk"></div>
     <input id="admq" type="search" placeholder="Search brand, model, unit or serial" value="${esc(ADM.q)}">
     <div class="admf">${opts("dba", Object.values(LOC_INFO).map(i => i.dba), "All brands (DBA)")}${opts("state", Object.values(LOC_INFO).map(i => i.state), "All states")}
       ${opts("loc", Object.keys(LOC_INFO).filter(st => (!ADM.dba || LOC_INFO[st].dba === ADM.dba) && (!ADM.state || LOC_INFO[st].state === ADM.state)), "All locations")}
@@ -4055,6 +4055,46 @@ function adminHome(){
   document.getElementById("admout").onclick = e => { e.preventDefault(); signOut(""); adminHome(); };
   app.querySelectorAll("[data-map]").forEach(b => b.onclick = async () => { const st = b.dataset.map; ADM_MAP = ADM_MAP === st ? "" : st;
     if (ADM_MAP) { b.textContent = "Loading map..."; await mapLoad(st); } const y = window.scrollY; adminHome(); window.scrollTo(0, y); });
+}
+
+/* MAP off list (Brandon Dec 2 2026): admin only. Every unit on the DTs whose manufacturer has taken it off MAP or put it on a MAP holiday.
+   Sources: STIHL exclusions from the CDC-BME eNews (Oct 30 2026, effective Nov 1, no end date, CDC-BME territory only);
+   STIHL RZ zero turn MAP release through 12/31/26; Bad Boy MAP holiday per Brandon (no notice on file yet). Add new releases to MAP_OFF. */
+const MAP_OFF = [
+  {k:"stihlx", brand:/^stihl$/i, model:/(^|[^A-Z])(FSA|KMA|HTA|HLA|FCA|BGA|HSA|RGA|SPA)\s*135|RMA\s*(510|460)|BGA\s*(57|86|300)\b|BGE\s*(61|71)|FSA\s*(50|57)\b|^AP\s*300\s*S?$|MSA\s*161\s*T/i,
+   title:"STIHL MAP exclusions", ends:"", tx:true,
+   why:"Off STIHL MAP since Nov 1 2026, all units and SETs: 135 family (FSA, KMA, HTA, HLA, FCA 135), RMA 510 and 510 V, RMA 460 and 460 V, BGA 57, BGA 86, BGE 61, BGE 71, FSA 50, FSA 57, BGA 300, AP 300 and AP 300 S, MSA 161 T. No end date.",
+   src:"CDC-BME eNews, Oct 30 2026 (Josh forwarded Nov 10, Brent confirmed Dec 2)", url:"https://mail.google.com/mail/?authuser=b.anderson@sparkpowerequipment.com#all/thread-f:1881500362991134118"},
+  {k:"stihlrz", brand:/^stihl$/i, model:/^RZ/i, title:"STIHL RZ zero turns, MAP release", ends:"2026-12-31", tx:false,
+   why:"STIHL RZ zero turns are released from MAP through Dec 31 2026. Prices hide online again after that date.", src:"STIHL RZ MAP release", url:""},
+  {k:"badboy", brand:/^bad\s*boy$/i, model:/./, title:"Bad Boy, MAP holiday", ends:"", tx:false,
+   why:"Bad Boy is off MAP per Brandon. No Bad Boy notice is on file yet, so models and end date are not confirmed.", src:"Brandon, Dec 2 2026", url:""}
+];
+function mapOffPage(){
+  document.title = "MAP off list";
+  const app = document.getElementById("app") || document.body;
+  if (!isAdm()) { app.innerHTML = `${ADMIN_CSS}<div class="adm"><div class="admcard" style="max-width:420px;margin:30px auto"><h2 style="margin-top:0">Admin only</h2><p class="admmut">The MAP off list is only for Brandon's admin view. Sign in on <a href="#admin">Spark Admin</a> with your own code first.</p></div></div>`; return; }
+  const today = new Date().toISOString().slice(0, 10), used = new Set();
+  const live = MAP_OFF.filter(r => !r.ends || today <= r.ends);
+  const sec = r => {
+    const hit = DATA.units.filter(u => !used.has(u.id) && r.brand.test(String(u.brand).trim()) && r.model.test(String(u.model || "").trim()));
+    hit.forEach(u => used.add(u.id));
+    const inTX = u => TX_STORES.includes(u.store), a = r.tx ? hit.filter(inTX) : hit, b = r.tx ? hit.filter(u => !inTX(u)) : [];
+    const row = u => `<li><a href="#${esc(u.id)}">${u.fire ? `<span class="admfire">Fire Sale</span> ` : ""}${esc(mfg(u.brand) + " " + u.model)}</a><small>${esc(u.store)}, unit ${esc(u.unit)}${u.serial ? ", SN " + esc(String(u.serial).slice(-4)) : ""}. ${u.maphide ? "Price hidden online now" : u.now ? "DT price " + esc(u.now) : "No price on file"}</small></li>`;
+    const byStore = L => L.slice().sort((x, y) => x.store.localeCompare(y.store) || String(x.model).localeCompare(String(y.model))).map(row).join("");
+    return `<div class="admcard" style="margin:12px 0"><div class="admrow"><b>${esc(r.title)}</b><span class="admmut">${hit.length} on DTs</span></div>
+      <p class="admmut" style="margin:6px 0">${esc(r.why)}${r.ends ? ` Ends ${esc(r.ends.slice(5, 7) + "/" + r.ends.slice(8) + "/" + r.ends.slice(0, 4))}.` : ""}</p>
+      <p class="admmut" style="margin:6px 0">Source: ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.src)}</a>` : esc(r.src)}</p>
+      ${a.length ? `<ul class="admlist">${byStore(a)}</ul>` : `<p class="admmut">No units on the DTs right now.</p>`}
+      ${b.length ? `<p style="margin:12px 0 4px"><b>Outside CDC-BME territory (${b.length})</b></p><p class="admmut" style="margin:0 0 6px">Florida, Georgia and Kentucky buy STIHL from other distributors. Confirm the exclusion with that distributor before showing these prices online.</p><ul class="admlist">${byStore(b)}</ul>` : ""}</div>`;
+  };
+  const total = () => used.size;
+  const body = live.map(sec).join("");
+  app.innerHTML = `${ADMIN_CSS}<div class="adm"><div class="admh"><img src="/m/icon-192.png" alt=""><div><b>MAP off list</b><small>Admin only. Units off MAP or on a MAP holiday.</small></div></div>
+    <div class="admlinks"><a href="#admin">‹ Spark Admin</a></div>
+    <div class="admnums big"><span><b>${total()}</b> units</span><span><b>${live.length}</b> programs</span><span><b>${new Set(DATA.units.filter(u => used.has(u.id)).map(u => u.store)).size}</b> locations</span></div>
+    ${body}
+    <p class="admmut" style="margin:18px 0">Not listed: older Gravely and Toro models the makers no longer list. That is your rule, not a manufacturer release. Prices on this page come from the DT; MAP itself stays team only.</p></div>`;
 }
 
 /* Who's using the DTs (Brandon Nov 20 2026): a 3rd grade picture of team use on My Dashboard. Every signed in team member counts,
@@ -4444,6 +4484,7 @@ function route(){
   { const iv = /^inventory(?:\/(.+))?$/i.exec(h); if (iv) { setManifest(""); window.scrollTo(0, 0); return inventory(iv[1] ? STORES.find(x => slug(x) === slug(iv[1])) : ""); } }
   { const tg = /^tags\/(.+)$/i.exec(h); if (tg) { setManifest(""); window.scrollTo(0, 0); return tagsPage(STORES.find(x => slug(x) === slug(tg[1])) || ""); } }
   if (/^lenders$/i.test(h)) { const mf = document.getElementById("mf"); if (mf) mf.setAttribute("href", "/m/lenders.webmanifest"); const t = document.getElementById("amt"); if (t) t.setAttribute("content", "Spark Lenders"); document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute("href", "/m/lenders-180.png"); window.scrollTo(0, 0); return lendersPage(); }
+  if (/^mapoff$/i.test(h)) { setManifest(""); window.scrollTo(0, 0); return mapOffPage(); }
   if (/^admin$/i.test(h)) { const mf = document.getElementById("mf"); if (mf) mf.setAttribute("href", "/m/admin.webmanifest"); const t = document.getElementById("amt"); if (t) t.setAttribute("content", "Spark Admin"); window.scrollTo(0, 0); const ar = adminHome(); setTimeout(() => { try { adminTodo(); blockersAdmin(); } catch(e){ console.error(e); } }, 30); return ar; }
   { const sm0 = /^store\/(.+)$/i.exec(h), st0 = sm0 ? STORES.find(x => slug(x) === slug(sm0[1])) : (byId[h] && getCode() && (isAll() || getPin(byId[h].store)) ? byId[h].store : ""); setManifest(st0); }
   const sm = /^store\/(.+)$/i.exec(h);
