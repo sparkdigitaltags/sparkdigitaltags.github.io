@@ -1,4 +1,4 @@
-Meta Commerce Manager scheduled feed URLs. Built 2026-12-02T19:23:26.107Z
+Meta Commerce Manager scheduled feed URLs. Built 2026-12-02T20:25:22.372Z
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors.csv  (277 units)
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Gatesville.csv  (54 units)
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Springtown.csv  (75 units)
@@ -21,10 +21,10 @@ https://sparkdigitaltags.github.io/feeds/meta_Mowers_Inc__Lakeland.csv  (62 unit
 https://sparkdigitaltags.github.io/feeds/meta_Mowers_Inc__Naples.csv  (44 units)
 https://sparkdigitaltags.github.io/feeds/meta_Mowers_Inc__Sarasota.csv  (96 units)
 https://sparkdigitaltags.github.io/feeds/meta_Mowers_Inc__Tampa.csv  (111 units)
-https://sparkdigitaltags.github.io/feeds/meta_Outdoor_Equipment_Co.csv  (94 units)
-https://sparkdigitaltags.github.io/feeds/meta_Outdoor_Equipment_Co__Augusta.csv  (94 units)
+https://sparkdigitaltags.github.io/feeds/meta_Outdoor_Equipment_Co.csv  (96 units)
+https://sparkdigitaltags.github.io/feeds/meta_Outdoor_Equipment_Co__Augusta.csv  (96 units)
 https://sparkdigitaltags.github.io/feeds/meta_Outdoor_Turf_Products.csv  (333 units)
 https://sparkdigitaltags.github.io/feeds/meta_Outdoor_Turf_Products__Louisville.csv  (240 units)
 https://sparkdigitaltags.github.io/feeds/meta_Outdoor_Turf_Products__Shelbyville.csv  (93 units)
-https://sparkdigitaltags.github.io/feeds/meta_Taylor_Outdoor_Power_Equipment.csv  (65 units)
-https://sparkdigitaltags.github.io/feeds/meta_Taylor_Outdoor_Power_Equipment__Waynesboro.csv  (65 units)
+https://sparkdigitaltags.github.io/feeds/meta_Taylor_Outdoor_Power_Equipment.csv  (66 units)
+https://sparkdigitaltags.github.io/feeds/meta_Taylor_Outdoor_Power_Equipment__Waynesboro.csv  (66 units)
