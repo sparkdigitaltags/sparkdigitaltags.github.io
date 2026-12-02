@@ -1,13 +1,13 @@
-Meta Commerce Manager scheduled feed URLs. Built 2026-12-01T21:31:42.435Z
+Meta Commerce Manager scheduled feed URLs. Built 2026-12-02T12:30:31.939Z
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors.csv  (260 units)
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Gatesville.csv  (56 units)
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Springtown.csv  (61 units)
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Tyler.csv  (71 units)
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Weatherford.csv  (72 units)
-https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power.csv  (891 units)
+https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power.csv  (889 units)
 https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power__Burleson.csv  (141 units)
 https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power__Colleyville.csv  (142 units)
-https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power__Denton.csv  (160 units)
+https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power__Denton.csv  (158 units)
 https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power__Farmers_Branch.csv  (72 units)
 https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power__Keller.csv  (215 units)
 https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power__Lewisville.csv  (72 units)
