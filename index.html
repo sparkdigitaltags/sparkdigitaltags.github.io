@@ -4502,7 +4502,7 @@ window.SparkInvite={open:open,brands:IV_BR,esc:esc};
 
 /* DT invite button on Spark Admin (Brandon Dec 1 2026) */
 (function(){
-var DT_LIVE=["Burleson","Colleyville","Denton","Farmers Branch","Keller","Lewisville","Renfro","Weatherford","Springtown","Tyler","Gatesville","Waco","Louisville","Shelbyville"];
+var DT_LIVE=(typeof STORES!=="undefined"&&STORES.length)?STORES.slice():["Burleson","Colleyville","Denton","Farmers Branch","Keller","Lewisville","Renfro","Weatherford","Springtown","Tyler","Gatesville","Waco","Louisville","Shelbyville"];
 var SHEET="https://docs.google.com/spreadsheets/d/1EmQCa_OYdPNMSKrOI4qF67QK8rnX4aukLiRr51U-K8A/edit";
 var base="https://sparkdigitaltags.github.io/";
 function sl(s){return s.toLowerCase().replace(/[^a-z0-9]/g,"")}
