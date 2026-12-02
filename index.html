@@ -3173,6 +3173,10 @@ async function sheetPrint(ids, msg, win0){
   const FR = [[0, TH], [TW, TH], [0, 0], [TW, 0]], BK = [[TW, TH], [0, TH], [TW, 0], [0, 0]];   // backs mirror for long edge duplex
   const cut = p => { p.drawLine({start:{x:W / 2, y:0}, end:{x:W / 2, y:H}, thickness:0.9, color:rgb(0.13, 0.13, 0.13)}); p.drawLine({start:{x:0, y:H / 2}, end:{x:W, y:H / 2}, thickness:0.9, color:rgb(0.13, 0.13, 0.13)}); };
   let done = [], bad = [];
+  // Dec 2 2026 (Brandon): full page tags (Farmers Branch) print one letter page per side, same face both sides
+  const full = ids.filter(id => TB[id] && TB[id].f); ids = ids.filter(id => !(TB[id] && TB[id].f));
+  for (const id of full) { say(`Building tag ${done.length + bad.length + 1} of ${full.length + ids.length}...`);
+    try { const src = await PDFDocument.load(await tbBytes(id)); const pgs = await out.copyPages(src, src.getPageIndices()); pgs.forEach(p => out.addPage(p)); done.push(id); } catch(e){ bad.push(id); } }
   for (let i = 0; i < ids.length; i += 4) {
     const grp = []; for (const id of ids.slice(i, i + 4)) { say(`Building tag ${done.length + bad.length + 1} of ${ids.length}...`);
       try { const src = await PDFDocument.load(await tbBytes(id)); const [f, b] = await out.embedPages([src.getPage(0), src.getPage(1)]); grp.push([f, b]); done.push(id); } catch(e){ bad.push(id); } }
@@ -3185,7 +3189,7 @@ async function sheetPrint(ids, msg, win0){
   try { if (win && !win.closed) win.location.href = url; else win = null; } catch(e){ win = null; }
   LAST_SHEET = url; markPrinted(done); track("sheetprint", {n:done.length, store:(TB[done[0]] || {}).s || ""});
   if (msg) { msg.innerHTML = `<a class="copy" style="display:inline-block;margin:6px 0" href="${url}" target="_blank" rel="noopener">Open the ${done.length} tag PDF</a><br>`; }
-  const say2 = t => { if (msg) msg.insertAdjacentText("beforeend", t); }; say2(`${win ? "Opened" : "Ready:"} ${Math.ceil(done.length / 4)} sheet${done.length > 4 ? "s" : ""} (${done.length} tag${done.length === 1 ? "" : "s"}). Print double sided, flip on the long edge, then cut once each way.${bad.length ? ` ${bad.length} could not be opened.` : ""}`);
+  const say2 = t => { if (msg) msg.insertAdjacentText("beforeend", t); }; const nf = done.filter(id => TB[id] && TB[id].f).length; if (nf === done.length) say2(`${win ? "Opened" : "Ready:"} ${nf} full page tag${nf === 1 ? "" : "s"}. Print double sided so the same tag shows on both sides. No cutting needed.${bad.length ? ` ${bad.length} could not be opened.` : ""}`); else say2(`${win ? "Opened" : "Ready:"} ${Math.ceil(done.length / 4)} sheet${done.length > 4 ? "s" : ""} (${done.length} tag${done.length === 1 ? "" : "s"}). Print double sided, flip on the long edge, then cut once each way.${bad.length ? ` ${bad.length} could not be opened.` : ""}`);
 }
 function sheetBar(){
   let b = document.getElementById("sheetbar"); const a = sheetIds().filter(id => TB[id]);
