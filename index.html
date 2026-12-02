@@ -1628,6 +1628,123 @@ async function hangEdit(u, r){
   draw();
 }
 
+/* Build a tag on the phone (Brandon Dec 2 2026: every DT unit must print a tag). Used when no stored or Drive tag exists.
+   Full page, same face both sides, the Spark DT code is the hero. Prices come from the DT (team price when MAP hides it). */
+async function buildTagPdf(u){
+  const ld = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  if (!window.PDFLib) await ld("https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js");
+  if (!window.qrcode) await ld("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js");
+  const {PDFDocument, rgb, StandardFonts} = PDFLib;
+  const tp = u.enc ? await teamPrice(u) : null;
+  const now = (tp && tp.now) || u.now, was = (tp && tp.was) || u.was || "", save = (tp && tp.save) || u.save || "", pay = (tp && tp.pay) || u.pay || "";
+  if (!now) throw new Error("noprice");
+  const num = s => parseFloat(String(s || "").replace(/[^0-9.]/g, "")) || 0;
+  const sale = num(now), lease = sale < 1500, apr = parseFloat(u.apr) || 0, n = parseInt(u.term) || 60;
+  const T = s => String(s == null ? "" : s).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, " ").replace(/[^\x20-\x7E]/g, "");
+  const hex = h => rgb(parseInt(h.slice(1,3),16)/255, parseInt(h.slice(3,5),16)/255, parseInt(h.slice(5,7),16)/255);
+  const L = dbaLook(u) || {}, MAIN = hex(L.cls === "ats" ? "#1F8A3B" : /Mowers/i.test(u.dba||"") ? "#3F8F2A" : /Taylor/i.test(u.dba||"") ? "#00602A" : "#A11829");
+  const INK = hex("#111111"), GREY = hex("#5A5A5A"), LIGHT = hex("#F1EFEC"), GOLD = hex("#FFD23F"), WHITE = rgb(1,1,1), PINK = hex("#F3D7DB");
+  const doc = await PDFDocument.create(); doc.setTitle(T(`${u.brand} ${u.model} Unit ${u.unit}`));
+  const H = await doc.embedFont(StandardFonts.Helvetica), B = await doc.embedFont(StandardFonts.HelveticaBold);
+  const fit = (t, f, sz, w, min = 5) => { t = T(t); while (sz > min && f.widthOfTextAtSize(t, sz) > w) sz -= 0.25; return sz; };
+  const wrap = (t, f, sz, w) => { const out = []; let line = ""; for (const wd of T(t).split(/\s+/)) { const tryL = line ? line + " " + wd : wd; if (f.widthOfTextAtSize(tryL, sz) > w && line) { out.push(line); line = wd; } else line = tryL; } if (line) out.push(line); return out; };
+  const img = async src => { try { const b = await fetch(src).then(r => r.arrayBuffer()); return /^data:image\/png|\.png(\?|$)/i.test(src) ? await doc.embedPng(b) : await doc.embedJpg(b); } catch(e){ return null; } };
+  const logo = await img(L.logo || "/m/lsm_logo.jpg"), photo = u.photo && DATA.photos[u.photo] ? await img(DATA.photos[u.photo]) : null;
+  const qrDraw = (pg, text, x, y, s) => { const q = qrcode(0, "M"); q.addData(text); q.make(); const c = q.getModuleCount(), m = s / c;
+    for (let r = 0; r < c; r++) for (let k = 0; k < c; k++) if (q.isDark(r, k)) pg.drawRectangle({x: x + k * m, y: y + s - (r + 1) * m, width: m + 0.05, height: m + 0.05, color: INK}); };
+  const sl = slug(u.store), go = l => `https://sparkdigitaltags.github.io/go/?l=${l}&s=${sl}&t=u${u.unit}&u=${u.unit}`, dtUrl = SHARE_BASE + "#" + u.id;
+  // payment schedule, same math as the paper tag
+  const r = apr / 1200; let pmt = r === 0 ? sale / n : sale * r / (1 - Math.pow(1 + r, -n)); pmt = Math.round(pmt * 100) / 100;
+  let bal = sale; for (let i = 0; i < n - 1; i++) bal = bal + Math.round(bal * r * 100) / 100 - pmt; const last = Math.round((bal + Math.round(bal * r * 100) / 100) * 100) / 100, total = pmt * (n - 1) + last;
+  const $ = v => "$" + v.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const face = pg => {
+    const W = 612, X0 = 22, X1 = 590, YB = 22, YT = 770, x0 = 36, x1 = 576, wd = x1 - x0;
+    const hh = 40, ht = YT - 4;
+    pg.drawRectangle({x: X0 + 3, y: ht - hh, width: X1 - X0 - 6, height: hh, color: INK});
+    let lw = 0; if (logo) { const s = Math.min((hh - 6) / logo.height, 120 / logo.width); lw = logo.width * s; pg.drawRectangle({x: X0 + 6, y: ht - hh, width: lw + 14, height: hh, color: WHITE}); pg.drawImage(logo, {x: X0 + 13, y: ht - hh + (hh - logo.height * s) / 2, width: lw, height: logo.height * s}); }
+    pg.drawText(T(u.store).toUpperCase(), {x: X0 + lw + 34, y: ht - 25, size: 12, font: B, color: WHITE});
+    const br = T(u.brand).toUpperCase(), bs = fit(br, B, 22, 200); pg.drawText(br, {x: x1 - 4 - B.widthOfTextAtSize(br, bs), y: ht - 28, size: bs, font: B, color: WHITE});
+    let y = ht - hh - 30; pg.drawText(T(u.name), {x: x0, y, size: fit(u.name, B, 26, wd), font: B, color: INK});
+    const ids = `Model ${u.model}     Serial ${u.serial}     Unit ${u.unit}`; pg.drawText(T(ids), {x: x0, y: y - 15, size: fit(ids, H, 10, wd), font: H, color: GREY});
+    // hero: DT code and photo
+    const hy1 = y - 26, hh2 = 262, hy0 = hy1 - hh2, qw = 300;
+    pg.drawRectangle({x: x0, y: hy0, width: qw, height: hh2, color: MAIN});
+    pg.drawText("SCAN ME", {x: x0 + 14, y: hy1 - 42, size: 28, font: B, color: GOLD});
+    pg.drawText("SPARK DIGITAL TAG", {x: x0 + qw - 14 - B.widthOfTextAtSize("SPARK DIGITAL TAG", 11.5), y: hy1 - 22, size: 11.5, font: B, color: WHITE});
+    const sub = "Photos, specs and payments"; pg.drawText(sub, {x: x0 + qw - 14 - H.widthOfTextAtSize(sub, 8.5), y: hy1 - 34, size: 8.5, font: H, color: WHITE});
+    const qs = 176, qx = x0 + 14, qy = hy0 + 14;
+    pg.drawRectangle({x: qx - 5, y: qy - 5, width: qs + 10, height: qs + 10, color: GOLD}); pg.drawRectangle({x: qx, y: qy, width: qs, height: qs, color: WHITE});
+    qrDraw(pg, dtUrl, qx + 4, qy + 4, qs - 8);
+    let sy = qy + qs - 12; for (const s of ["Open your", "phone camera", "", "Point it at", "this code", "", "Save it, share", "it or show us", "at the counter"]) { if (s) pg.drawText(s, {x: qx + qs + 14, y: sy, size: 9.5, font: B, color: WHITE}); sy -= s ? 12 : 7; }
+    pg.drawText("No app needed", {x: qx + qs + 14, y: qy + 2, size: 8, font: B, color: PINK});
+    const px0 = x0 + qw + 12, pw = x1 - px0;
+    pg.drawRectangle({x: px0, y: hy0, width: pw, height: hh2, borderColor: LIGHT, borderWidth: 1.5});
+    if (photo) { const bw = pw - 20, bh = hh2 - 34, s = Math.min(bw / photo.width, bh / photo.height); pg.drawImage(photo, {x: px0 + 10 + (bw - photo.width * s) / 2, y: hy0 + 24 + (bh - photo.height * s) / 2, width: photo.width * s, height: photo.height * s}); }
+    const cap = photo ? `${u.brand} photo of the ${u.name}. Unit on display may vary.` : "Photo coming";
+    pg.drawText(T(cap), {x: px0 + pw / 2 - H.widthOfTextAtSize(T(cap), fit(cap, H, 7, pw - 16)) / 2, y: hy0 + 9, size: fit(cap, H, 7, pw - 16), font: H, color: GREY});
+    if (u.fire) { pg.drawRectangle({x: px0 + pw - 132, y: hy1 - 46, width: 120, height: 32, borderColor: hex("#D92940"), borderWidth: 2.4}); pg.drawText("FIRE SALE!", {x: px0 + pw - 122, y: hy1 - 38, size: 18, font: B, color: hex("#D92940")}); }
+    // payment and price
+    const ry1 = hy0 - 12, rh = 104, ry0 = ry1 - rh, pw1 = 300;
+    pg.drawRectangle({x: x0, y: ry0, width: pw1, height: rh, color: MAIN});
+    if (lease) {
+      pg.drawText("TAKE IT HOME TODAY", {x: x0 + 12, y: ry1 - 20, size: 12, font: B, color: WHITE});
+      pg.drawText("LEASE TO OWN", {x: x0 + 12, y: ry1 - 52, size: 26, font: B, color: GOLD}); pg.drawText("NOT A LOAN", {x: x0 + 12, y: ry1 - 80, size: 26, font: B, color: WHITE});
+      pg.drawText("No credit needed. Approvals up to $7,500.", {x: x0 + 12, y: ry0 + 8, size: 9, font: B, color: PINK});
+    } else {
+      pg.drawText("$0 DOWN", {x: x0 + 12, y: ry1 - 20, size: 13, font: B, color: WHITE});
+      const ps = $(pmt); let fs = 50; while (B.widthOfTextAtSize(ps, fs) + B.widthOfTextAtSize("/mo", fs * 0.42) + 6 > pw1 - 24) fs -= 1;
+      pg.drawText(ps, {x: x0 + 12, y: ry0 + 28, size: fs, font: B, color: GOLD}); pg.drawText("/mo", {x: x0 + 16 + B.widthOfTextAtSize(ps, fs), y: ry0 + 28, size: fs * 0.42, font: B, color: GOLD});
+      const t = `for ${n} months at ${u.apr}% APR, expires ${u.promo_end}`; pg.drawText(T(t), {x: x0 + 12, y: ry0 + 9, size: fit(t, B, 9.5, pw1 - 24), font: B, color: PINK});
+    }
+    const bx0 = x0 + pw1 + 12, bw2 = x1 - bx0, lx = bx0 + 12, rx = x1 - 12;
+    pg.drawRectangle({x: bx0, y: ry0, width: bw2, height: rh, color: INK});
+    if (was && num(was) > sale) {
+      const wl = u.fire ? "Was " : "MSRP "; pg.drawText(wl, {x: lx, y: ry1 - 20, size: 11, font: B, color: WHITE});
+      const wx = lx + B.widthOfTextAtSize(wl, 11); pg.drawText(T(was), {x: wx, y: ry1 - 20, size: 11, font: H, color: WHITE});
+      pg.drawLine({start: {x: wx - 1, y: ry1 - 16}, end: {x: wx + H.widthOfTextAtSize(T(was), 11) + 1, y: ry1 - 16}, thickness: 1, color: WHITE});
+      const nv = (u.fire ? "Now " : "Price ") + now; pg.drawText(T(nv), {x: lx, y: ry1 - 46, size: fit(nv, B, 20, bw2 - 24), font: B, color: WHITE});
+      pg.drawText("YOU", {x: lx, y: ry0 + 22, size: 10, font: B, color: GOLD}); pg.drawText("SAVE", {x: lx, y: ry0 + 10, size: 10, font: B, color: GOLD});
+      const sv = save || $(num(was) - sale), ss = fit(sv, B, 30, rx - lx - 50); pg.drawText(T(sv), {x: rx - B.widthOfTextAtSize(T(sv), ss), y: ry0 + 10, size: ss, font: B, color: GOLD});
+    } else {
+      pg.drawText(u.fire ? "FIRE SALE PRICE" : "PRICE", {x: lx, y: ry1 - 20, size: 11, font: B, color: PINK});
+      const ss = fit(now, B, 34, bw2 - 24); pg.drawText(T(now), {x: rx - B.widthOfTextAtSize(T(now), ss), y: ry0 + 16, size: ss, font: B, color: WHITE});
+    }
+    // warranty, features, specs
+    const wy = ry0 - 22; pg.drawRectangle({x: x0, y: wy, width: wd, height: 16, color: LIGHT});
+    const wt = T(u.warranty || ""); if (wt) { const s = fit(wt, B, 9, wd - 20); pg.drawText(wt, {x: x0 + wd / 2 - B.widthOfTextAtSize(wt, s) / 2, y: wy + 4.5, size: s, font: B, color: INK}); }
+    const fy = wy - 17, cw = (wd - 16) / 2;
+    [["KEY FEATURES", u.feats || []], ["SPECIFICATIONS", u.specs || []]].forEach(([hd, items], i) => {
+      const xx = x0 + i * (cw + 16); pg.drawText(hd, {x: xx, y: fy, size: 9.5, font: B, color: INK}); pg.drawRectangle({x: xx, y: fy - 4, width: 22, height: 1.8, color: MAIN});
+      items.slice(0, 4).forEach((t, j) => { const yy = fy - 16 - j * 11.5; pg.drawCircle({x: xx + 2.5, y: yy + 2.8, size: 1.5, color: MAIN}); pg.drawText(T(t), {x: xx + 8, y: yy, size: fit(t, H, 8.5, cw - 10), font: H, color: INK}); });
+    });
+    // lender band
+    const lb = 54, lby = fy - 16 - 4 * 11.5 - 8 - lb; pg.drawRectangle({x: x0, y: lby, width: wd, height: lb, color: INK});
+    const P = [["sh", "#A11829", "GOOD CREDIT", lease ? "FINANCING" : (apr === 0 ? "0% APR" : `${u.apr}% APR`), lease ? "OPTIONS" : "FINANCING", "Sheffield Financial"],
+               ["te", "#1F2A5A", "FAIR CREDIT", "MORE WAYS", "TO PAY", "Mower Finance"], ["ko", "#111111", "ALL CREDIT", "LEASE TO OWN", "NOT A LOAN", "Build credit"]];
+    const colw = (wd - 8) / 3, s = 40;
+    P.forEach(([l, c, tier, t1, t2, sb], k) => { const xx = x0 + 4 + k * colw, yb = lby + 4;
+      pg.drawRectangle({x: xx, y: yb, width: colw - 4, height: lb - 8, color: hex(c), borderColor: WHITE, borderWidth: 0.8});
+      pg.drawRectangle({x: xx + 3, y: yb + 3, width: s, height: s, color: WHITE}); qrDraw(pg, go(l), xx + 5, yb + 5, s - 4);
+      const tx = xx + s + 9, tw = colw - s - 18;
+      pg.drawText(tier, {x: tx, y: yb + 36, size: fit(tier, B, 7, tw), font: B, color: GOLD});
+      pg.drawText(T(t1), {x: tx, y: yb + 25, size: fit(t1, B, 9, tw), font: B, color: WHITE}); pg.drawText(t2, {x: tx, y: yb + 15.5, size: fit(t2, B, 9, tw), font: B, color: WHITE});
+      pg.drawText(sb, {x: tx, y: yb + 4, size: fit(sb, H, 6.5, tw), font: H, color: hex("#CFCFCF")}); });
+    // financing details
+    const dy = lby - 14; pg.drawText("FINANCING DETAILS", {x: x0, y: dy, size: 8.5, font: B, color: INK});
+    const store = (u.dba || "LSM Outdoor Power") + " " + u.store, leaseTxt = "Lease to own: this is a lease, not a loan or credit sale, offered through third party lease providers. You will not own the equipment until all scheduled payments are made or an early purchase option is used, and the total cost to own will be more than the price shown. Approval required and not guaranteed; see the lease agreement for complete terms. ";
+    const wasTxt = was && num(was) > sale ? "The Was or MSRP price shown is the manufacturer's suggested retail price for this model. It is not this store's former selling price, and the unit may not have sold at MSRP in this area. Savings shown are off MSRP. " : "";
+    const tail = "Warranty provided by the manufacturer; see dealer for complete terms. Price and availability subject to change. " + (u.fire ? "Fire Sale pricing applies to this unit only while supplies last. " : "") + store + ".";
+    const txt = lease ? leaseTxt + "Financing through Sheffield Financial and Terrace Finance is subject to each lender's own approval, terms and minimum amount financed. " + wasTxt + tail
+      : `Payment example. ${$(pmt)}/mo for ${n} months at ${u.apr}% APR on ${now} with $0 down: ${n - 1} payments of ${$(pmt)} and a final payment of ${$(last)}. Total of payments ${$(total)}. Before sales tax. Subject to credit approval by Sheffield Financial. ` +
+        `Financing disclosure. ${u.apr}% APR for ${n} months (expires ${u.promo_end}) is offered by Sheffield Financial, a division of Truist Bank, Member FDIC, to qualified buyers on approved credit. Not all buyers will qualify, and other rates and terms may apply based on credit. The payment shown is an example based on the price of ${now} with no down payment and does not include sales tax or the $150 origination fee, which will increase the payment. ` + leaseTxt + "Financing through Terrace Finance is subject to its own approval and terms. " + wasTxt + tail;
+    let fz = 7; let lines = wrap(txt, H, fz, wd); while (lines.length * fz * 1.25 > dy - 8 - (YB + 8) && fz > 4.5) { fz -= 0.2; lines = wrap(txt, H, fz, wd); }
+    lines.forEach((ln, i) => pg.drawText(ln, {x: x0, y: dy - 12 - i * fz * 1.25, size: fz, font: H, color: GREY}));
+    pg.drawRectangle({x: X0, y: YB, width: X1 - X0, height: YT - YB, borderColor: MAIN, borderWidth: 6});
+  };
+  for (let i = 0; i < 2; i++) face(doc.addPage([612, 792]));
+  return await doc.save();
+}
+
 /* Print this tag (Brandon Nov 14 2026). Signed in team members pull the real paper tag PDF from the Price Tags Drive folders.
    The printed tag shows the actual store price, even when the digital tag says Price Too Low to Display.
    No below MAP price is ever placed on the public page; the PDF only comes back to a signed in team member. */
@@ -1656,8 +1773,12 @@ async function printTag(u){
       if (w) w.location.href = url; else { const a = document.createElement("a"); a.href = url; a.download = q.name || ("Unit " + u.unit + ".pdf"); a.click(); }
       sparkDo("print", u); delete TS[u.store]; setTimeout(() => printGlow(u), 2500); m.textContent = "Tag opened. Use Print in that tab. The printed tag shows the in store price. Keep it in the store; never post or text it.";
     } else {
-      if (w) w.close();
-      if (ERRS[q.error] && q.error !== "nostore") { signOut(u.store); locSignin(u, ERRS[q.error]); return; }
+      if (ERRS[q.error] && q.error !== "nostore") { if (w) w.close(); signOut(u.store); locSignin(u, ERRS[q.error]); return; }
+      // Dec 2 2026: no stored tag, so build it on this phone (every DT unit prints)
+      try { const wb = w && !w.closed ? w : null; m.textContent = "Building the tag..."; const bytes = await buildTagPdf(u); const url = URL.createObjectURL(new Blob([bytes], {type: "application/pdf"}));
+        if (wb) wb.location.href = url; else { const a = document.createElement("a"); a.href = url; a.download = "Unit " + u.unit + ".pdf"; a.click(); }
+        sparkDo("print", u); m.innerHTML = `Tag opened. Print double sided so the same tag shows on both sides. <a class="copy" href="${url}" target="_blank" rel="noopener">Open it again</a>`; return; } catch(e){}
+      if (w && !w.closed) w.close();
       if (q.error === "notag" && feat("tagreq")) { m.innerHTML = `No printed tag is on file for this unit yet.<button type="button" class="copy treq" id="treq">Request a printed tag</button>`;
         document.getElementById("treq").onclick = async () => { const b = document.getElementById("treq"); b.disabled = true; b.textContent = "Sending...";
           try { const r = await api({action:"tagreq", store:u.store, unit:u.unit, pin:getPin(u.store) || "", code:getCode()}); if (r.ok) treqAdd(u); m.textContent = r.ok ? (r.dup ? "Already requested. It's being built." : "Sent. We'll build it, and your DT will open to Print this tag when it's ready.") : "Could not send. Try again."; }
