@@ -3884,6 +3884,13 @@ function storeHome(st){
     <p><b>${esc(dba)} ${esc(st)}</b> team page. Add this page to your phone's home screen so it is one tap away.</p>
     <div id="shome"></div></div></article>`;
   const box = document.getElementById("shome");
+  // Customers who tap Home land here (Brandon Dec 3 2026: Home on every POV). Show them the store's units, team sign in stays below.
+  if (!signed && !getCode() && !isStandalone()) {
+    const h2 = app.querySelector("h2"), p0 = app.querySelector(".sect > p"); if (h2) h2.textContent = "Shop " + dba + " " + st; if (p0) p0.innerHTML = "Tap any unit to see its price, photos and ways to pay.";
+    const by = (a, b) => (a.brand + a.name).localeCompare(b.brand + b.name), list = units.filter(u => u.store === st).sort(by);
+    const cli = u => `<li><a href="#${esc(u.id)}">${esc(u.brand + " " + u.name)}</a></li>`;
+    box.insertAdjacentHTML("beforebegin", `${fire.length ? `<h3 style="margin:12px 0 6px">Fire Sale</h3><ul>${fire.slice().sort(by).map(cli).join("")}</ul>` : ""}<h3 style="margin:12px 0 6px">All units</h3><ul>${list.map(cli).join("")}</ul><p class="fine" style="margin-top:14px">Team member? Sign in below.</p>`);
+  }
   if (!signed) {
     box.innerHTML = `<form id="sform"><div style="display:grid;gap:8px"><input id="spin" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(st)} store PIN" aria-label="Store PIN"><input id="scode" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Your code: last 4 of your cell" aria-label="Your code, the last 4 digits of your cell"><button class="copy copyall" type="submit">Team sign in</button></div></form><div class="lmsg" id="smsg"></div>`;
     { const m0 = document.getElementById("smsg");
