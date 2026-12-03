@@ -487,6 +487,31 @@ body.lsm.ats .lsmst{color:#FFF203}
 .tbq li{display:flex;align-items:center;gap:8px}.tbq input{width:22px;height:22px;flex:none}.tbdone{opacity:.55}
 .hpstack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}.hpstack:empty{display:none}#hpstack~.lrow .galadd{display:flex;align-items:center;justify-content:center;text-align:center}.hpth{position:relative;aspect-ratio:1}.hpth img{width:100%;height:100%;object-fit:cover;border-radius:8px}.hpx{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:13px;padding:0}.homebtn{left:auto;right:auto;left:104px;text-decoration:none;display:inline-block}.homebtn[hidden]{display:none}.zbar[hidden]{display:none!important}.homebtn{left:10px!important;bottom:auto!important;top:calc(10px + env(safe-area-inset-top));background:#F5B400!important;color:#121212!important;padding:8px 14px}.a2hs{position:fixed;left:8px;right:8px;top:calc(56px + env(safe-area-inset-top));z-index:949;background:#F5B400;color:#121212;border-radius:14px;padding:10px 40px 10px 12px;box-shadow:0 4px 14px rgba(0,0,0,.3);font:600 14px system-ui;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.a2hs .go{border:0;border-radius:999px;background:#121212;color:#fff;padding:8px 14px;font-weight:800}.a2hs .x{position:absolute;right:8px;top:8px;border:0;background:none;font-size:16px}body:has(#homebtn:not([hidden])){padding-top:44px}.tmtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.tmtiles div{background:#f4f4f2;border-radius:10px;padding:10px;color:#121212}.tmtiles b{display:block;font-size:24px}.tmtiles span{font-size:12px;color:#555}.tmbars{display:flex;gap:4px;align-items:flex-end;height:150px;padding-bottom:30px}.tmbars div{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;position:relative}.tmbars i{display:flex;flex-direction:column;justify-content:flex-end;width:100%;background:#F5B400;border-radius:4px 4px 0 0;min-height:2px}.tmbars em{display:block;background:#1F2A5A;border-radius:4px 4px 0 0}.tmbars small{font-size:10px;color:#333}.tmbars span{position:absolute;bottom:-28px;font-size:9px;color:#666;transform:rotate(-45deg)}.tmtab{border-collapse:collapse;font-size:13px;color:#121212;min-width:720px}.tmtab th,.tmtab td{padding:6px 8px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}.tmfeed{list-style:none;padding:0;margin:0}.tmfeed li{padding:7px 0;border-bottom:1px solid #eee;color:#121212}.brief h3{margin:16px 0 6px}.jask{margin:4px 0;border-top:1px solid #eee;padding:6px 0}.jask summary{cursor:pointer;color:#121212}.jchips{display:flex;flex-wrap:wrap;gap:6px}.jchip{display:inline-flex;align-items:center;gap:5px;border:1px solid #ccc;border-radius:999px;padding:5px 10px;font-size:13px;color:#121212;background:#fff}.jchip.on{background:#1F7A3A;border-color:#1F7A3A;color:#fff}.jchip input{margin:0}.mhbar{position:sticky;bottom:0;background:#fff;padding:8px 0;z-index:3}.mhbar .copy[disabled]{opacity:.6}</style>
 
+<style id="deskcss">
+.whobar{margin:6px auto 0;padding:6px 14px;border-radius:999px;background:#121212;color:#F5B400;font:700 13px system-ui;text-align:center;width:fit-content;max-width:92%}
+.dmhead{font-size:26px;line-height:1.15;margin:0;text-transform:none;letter-spacing:0}
+.dmcrumb{margin:10px 0 4px;font-weight:700}.dmcrumb a{color:inherit}
+.dmtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.dmtile{display:grid;gap:2px;text-align:left;background:#fff;color:#1d1d1f;border:1px solid #e5e7eb;border-radius:12px;padding:12px;cursor:pointer;font:inherit}
+.dmtile:hover{border-color:#e8590c;box-shadow:0 2px 10px rgba(0,0,0,.08)}.dmtile b{font-size:17px}.dmtile small{color:#666}.dmtile em{font-style:normal;font-weight:800;font-size:18px}
+.dmlinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.dmlinks .ghost{margin:0;padding:6px 10px}.dmold{padding-left:18px;margin:4px 0}
+.fsugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.fsut{background:#fff3e8;border-radius:12px;padding:10px;text-align:center;display:grid}
+.fsut b{font-size:26px;color:#c2410c}.fsut span{font-weight:700}.fsut small{color:#555}
+.fsutab{width:100%;border-collapse:collapse;font-size:14px;color:#1d1d1f}.fsutab th,.fsutab td{padding:6px;border-bottom:1px solid #eee;text-align:left}.fsutab td small{color:#777}
+@media (min-width:1000px){
+  .wrap{max-width:1200px}
+  .dmcols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .dmtiles{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+  article.card:has(> [data-sec="photo"]){display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:28px;align-items:start}
+  article.card:has(> [data-sec="photo"]) > *{grid-column:2}
+  article.card:has(> [data-sec="photo"]) > [data-sec="title"]{grid-column:1/-1}
+  article.card:has(> [data-sec="photo"]) > [data-sec="photo"]{grid-column:1;grid-row:2/span 40;position:sticky;top:12px}
+  #app ul.ulist,#app .sect > ul{columns:2;column-gap:28px}
+  .adm{max-width:none}
+  body{font-size:16px}
+}
+@media (min-width:1500px){ .wrap{max-width:1400px} #app ul.ulist,#app .sect > ul{columns:3} }
+</style>
 </head>
 <body style="margin:0">
 <div class="wrap">
@@ -4049,7 +4074,7 @@ function adminHome(){
       ${live ? `<div class="admnums"><span><b>${mine.length}</b> units</span><span><b>${mine.filter(u => u.fire).length}</b> Fire Sale</span></div><a class="admbtn" href="#store/${slug(st)}">Open store page</a>${tbCount(st) ? `<a class="admbtn" href="#tags/${slug(st)}" style="margin-left:6px">Tags to print (${tbCount(st)})</a>` : ""}` : `<div class="admmut" style="margin-top:8px">${["Mowers Inc","Taylor"].includes(i.dba) ? "Paused (team side frozen; lender QR codes still work)" : "Not on digital tags yet"}</div>`}</div>`; }).join("");
   const list = units.slice(0, 150).map(u => `<li><a href="#${esc(u.id)}">${u.fire ? `<span class="admfire">Fire Sale</span> ` : ""}${esc(u.m + " " + u.name)}</a><small>${esc(u.store)}, unit ${esc(u.unit)}${u.serial ? ", SN " + esc(String(u.serial).slice(-4)) : ""}</small></li>`).join("");
   app.innerHTML = `${ADMIN_CSS}<div class="adm"><div class="admh"><img src="/m/icon-192.png" alt=""><div><b>Spark Admin</b><small>${all.length} units across ${STORES.length} live locations</small></div></div>
-    <button id="admInvite" type="button" style="display:block;width:100%;max-width:420px;margin:10px 0 4px;border:0;border-radius:14px;padding:15px;font:700 17px system-ui,sans-serif;background:#e8590c;color:#fff;cursor:pointer">+ Invite a new user</button><div class="admlinks"><a href="#brief"><b>Brandon's Brief ›</b></a> &nbsp; <a href="#team">Team activity ›</a> &nbsp; <a href="#admin@admdash">Activity dashboard ›</a> &nbsp; <a href="#tags/denton">Tags to print ›</a> &nbsp; <a href="#lenders">Spark Lenders ›</a> &nbsp; <a href="#inventory">Inventory ›</a>${isAdm() ? ` &nbsp; <a href="#lab">Lab ›</a> &nbsp; <a href="#mapoff">MAP off list ›</a>` : ""}${chatOn() ? ` &nbsp; <a href="#chat">Team chat ›</a>` : ""}</div><section id="admkid" class="kid"><p class="admmut">Loading who is using the DTs...</p></section><div id="todo"></div><div id="blk"></div>
+    <button id="admInvite" type="button" style="display:block;width:100%;max-width:420px;margin:10px 0 4px;border:0;border-radius:14px;padding:15px;font:700 17px system-ui,sans-serif;background:#e8590c;color:#fff;cursor:pointer">+ Invite a new user</button><div class="admlinks"><a href="#brief"><b>Brandon's Brief ›</b></a> &nbsp; <a href="#team">Team activity ›</a> &nbsp; <a href="#admin@admdash">Activity dashboard ›</a> &nbsp; <a href="#tags/denton">Tags to print ›</a> &nbsp; <a href="#lenders">Spark Lenders ›</a> &nbsp; <a href="#inventory">Inventory ›</a>${isAdm() ? ` &nbsp; <a href="#lab">Lab ›</a> &nbsp; <a href="#mapoff">MAP off list ›</a>` : ""}${chatOn() ? ` &nbsp; <a href="#chat">Team chat ›</a>` : ""}</div><section id="admkid" class="kid"><p class="admmut">Loading who is using the DTs...</p></section><section id="admfsu" class="kid"><p class="admmut">Loading Fire Sale sales...</p></section><div id="todo"></div><div id="blk"></div>
     <input id="admq" type="search" placeholder="Search brand, model, unit or serial" value="${esc(ADM.q)}">
     <div class="admf">${opts("dba", Object.values(LOC_INFO).map(i => i.dba), "All brands (DBA)")}${opts("state", Object.values(LOC_INFO).map(i => i.state), "All states")}
       ${opts("loc", Object.keys(LOC_INFO).filter(st => (!ADM.dba || LOC_INFO[st].dba === ADM.dba) && (!ADM.state || LOC_INFO[st].state === ADM.state)), "All locations")}
@@ -4061,7 +4086,7 @@ function adminHome(){
     <h2>Locations</h2><div class="admgrid">${cards || `<p class="admmut">No locations match.</p>`}</div>
     <h2>Units ${units.length > 150 ? `<small class="admmut">(first 150 of ${units.length}, narrow the filters)</small>` : ""}</h2><ul class="admlist">${list || `<li class="admmut">No units match.</li>`}</ul>
     <p class="admmut" style="margin:18px 0;color:#bbb">Add this page to your home screen for the Spark Admin app. Signed in with all store access. <a href="#" id="admout">Sign out</a></p></div>`;
-  kidCard();
+  kidCard(); fsuSoldCard("admfsu", null);
   app.querySelectorAll("select[data-k]").forEach(el => el.onchange = () => { ADM[el.dataset.k] = el.value; if (el.dataset.k === "dba" || el.dataset.k === "state") ADM.loc = ""; adminHome(); });
   const qi = document.getElementById("admq"); let t; qi.oninput = () => { clearTimeout(t); t = setTimeout(() => { ADM.q = qi.value; adminHome(); const n = document.getElementById("admq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300); };
   const x = document.getElementById("admx"); if (x) x.onclick = () => { ADM = {q:"", dba:"", state:"", loc:"", mfg:"", fire:""}; adminHome(); };
@@ -4556,6 +4581,39 @@ const isDM = () => !!ls.get("sparkdm") && !!realCode() && !viewAs();
 const dmStores = () => STORES.filter(st => String(getPin(st) || "").charAt(0) === "@");
 function dmSignOut(){ dmStores().forEach(st => { delete MEM[st]; ls.del(pinKey(st)); }); delete MEM._code; delete MEM._k;
   ["sparkcode","sparkk","sparkrole","sparkadm","sparkfirst","sparkchat","sparkdm","sparkdmname","sparkdmtitle"].forEach(k => ls.del(k)); }
+const FSU_SOLD = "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";   // encrypted by dt/fsu_sold.py with the team key: Fire Sale units sold month to date (Brandon Dec 3 2026)
+async function fsuSold(){
+  const k = getKey(); if (!FSU_SOLD || !k) return null;
+  try { const raw = Uint8Array.from(atob(FSU_SOLD), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey("raw", Uint8Array.from(atob(k), c => c.charCodeAt(0)), "AES-GCM", false, ["decrypt"]);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM", iv: raw.slice(0, 12)}, key, raw.slice(12)))); } catch(e){ return null; }
+}
+const money0 = x => "$" + Math.round(x).toLocaleString("en-US");
+/* Fire Sale sold MTD card (Brandon Dec 3 2026): who is taking the Fire Sale initiative to heart. Parent brand qty and $ (Fire Sale
+   MAP on the tag), then every location ranked. stores = only these stores (DMs), null = every store (admin). */
+async function fsuSoldCard(id, stores){
+  const box = document.getElementById(id); if (!box) return;
+  const d = await fsuSold(); if (!document.getElementById(id)) return;
+  if (!d) { box.innerHTML = `<p class="fine">Fire Sale sales show here once you are signed in.</p>`; return; }
+  const S = d.sold.filter(x => !stores || stores.includes(x.store)), by = {}, bs = {};
+  S.forEach(x => { x.dba = (LOC_INFO[x.store] || {}).dba || x.dba; by[x.dba] = by[x.dba] || {q:0, v:0}; by[x.dba].q++; by[x.dba].v += x.price; bs[x.store] = bs[x.store] || {q:0, v:0, dba:x.dba}; bs[x.store].q++; bs[x.store].v += x.price; });
+  const fsuNow = st => DATA.units.filter(u => u.fire && u.store === st).length;
+  const all = stores || [...new Set(DATA.units.filter(u => u.fire).map(u => u.store).concat(Object.keys(bs)))];
+  const locs = all.map(st => ({st, dba:(bs[st] || {}).dba || (LOC_INFO[st] || {}).dba || STORE_DBA[st] || (DATA.units.find(u => u.store === st) || {}).dba || "", q:(bs[st] || {}).q || 0, v:(bs[st] || {}).v || 0, left:fsuNow(st)}))
+    .sort((a, b) => b.q - a.q || b.v - a.v);
+  const top = Math.max(1, ...locs.map(l => l.q));
+  box.innerHTML = `<div class="kidh">🔥 Fire Sale units sold this month</div>
+    <p class="fine" style="margin:0 0 8px">Since ${esc(d.since)}, through the ${esc(d.asof.slice(0, 2) + "/" + d.asof.slice(2))} aging report. Dollars are the Fire Sale price on the tag. A unit that moved to another store is not counted.</p>
+    <div class="fsugrid">${Object.entries(by).sort((a, b) => b[1].q - a[1].q).map(([b, x]) => `<div class="fsut"><b>${x.q}</b><span>${esc(b)}</span><small>${money0(x.v)}</small></div>`).join("") || `<p class="fine">None sold yet this month.</p>`}</div>
+    <div class="kidlab">By location <small>most sold first</small></div>
+    <table class="fsutab"><tr><th>Location</th><th>Sold</th><th>$ sold</th><th>Left</th><th style="width:28%"></th></tr>${locs.map(l => `<tr><td>${esc(l.st)}<small> ${esc(l.dba)}</small></td><td><b>${l.q}</b></td><td>${money0(l.v)}</td><td>${l.left}</td><td><i style="display:block;height:8px;border-radius:4px;background:#e8590c;width:${Math.round(l.q / top * 100)}%"></i></td></tr>`).join("")}</table>`;
+}
+/* Division Manager home (Brandon Dec 3 2026): sparkdigitaltags.github.io/#dm . Template for every DM. A DM signs in with their
+   sparkpowerequipment.com email and the last 4 of their cell. The backend (DM_ACCTS in Code.gs) decides the name, title and stores.
+   Dashboard of every store: parent brand, then location, then manufacturers. Fire Sale sold MTD, Who's using the DTs, Ask Spark.
+   Every Ask Spark question a DM types also goes to Brandon (kind "dm"). DMs follow the same Price Tag rules as everyone:
+   no price changes here, price requests go through Brandon's approval, and no cost, Min Sale or lender columns. */
+let DMV = {dba:"", st:""};
 function dmHome(){
   document.title = "DM Home";
   if (!isDM()) {
@@ -4574,31 +4632,51 @@ function dmHome(){
         keepKey(r); chatFlag(r); MEM._code = code; ls.set("sparkcode", code); ls.set("sparkall", ""); MEM._all = false;
         (r.stores || []).forEach(x => { MEM[x] = "@" + email; ls.set(pinKey(x), "@" + email); });
         ls.set("sparkdm", email); ls.set("sparkdmname", r.name || ""); ls.set("sparkdmtitle", r.title || ""); ls.set("sparkrole", "dm");
-        track("signin", {store:DM_FIRST[email], pin:"@" + email, code, d:"dm"}); dmHome(); try { askInit(); } catch(_){}
+        track("signin", {store:DM_FIRST[email], pin:"@" + email, code, d:"dm"}); dmHome(); try { askInit(); whoBar(); } catch(_){}
       } catch(err){ m.textContent = "Could not connect. Check your signal and try again."; } };
     return;
   }
   const S = dmStores(), name = ls.get("sparkdmname") || "", title = ls.get("sparkdmtitle") || "DM";
-  const U = DATA.units.filter(u => S.includes(u.store)), F = U.filter(u => u.fire);
-  const age = u => FIRE_AGE[u.id] || 0, n = x => x.toLocaleString("en-US");
-  const rows = S.map(st => { const u = U.filter(x => x.store === st), f = u.filter(x => x.fire), old = f.slice().sort(byAge)[0];
-    return {st, u:u.length, f:f.length, dba:(u[0] && u[0].dba) || STORE_DBA[st] || "", old}; });
-  app.innerHTML = `<article class="card"><div class="sect">
-    <h2 style="margin-bottom:2px">${esc(name)} ${esc(title)}</h2><p class="fine" style="margin-top:0">${S.length} locations, ${n(U.length)} units on the DT, ${n(F.length)} Fire Sale</p>
-    <section id="admkid" class="kid"><p class="fine">Loading who is using the DTs...</p></section>
-    <h3 style="margin:16px 0 6px">My locations</h3>
-    <div style="display:grid;gap:8px">${rows.map(r => `<div style="border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#fff;color:#1d1d1f">
-      <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">${esc(r.st)}</b><small style="color:#666">${esc(r.dba)}</small></div>
-      <div style="display:flex;gap:14px;margin:4px 0 6px"><span><b>${n(r.u)}</b> units</span><span><b>${n(r.f)}</b> Fire Sale</span></div>
-      ${r.old ? `<div class="fine" style="margin:0 0 6px">Oldest Fire Sale: <a href="#${esc(r.old.id)}">${esc(r.old.brand + " " + r.old.name)}</a>${age(r.old) ? ", " + age(r.old) + " days" : ""}</div>` : ""}
-      <div style="display:flex;flex-wrap:wrap;gap:6px"><a class="ghost" style="margin:0;padding:6px 10px" href="#store/${slug(r.st)}">Store page</a><a class="ghost" style="margin:0;padding:6px 10px" href="#inventory/${slug(r.st)}">Inventory</a><a class="ghost" style="margin:0;padding:6px 10px" href="#nothome/${slug(r.st)}">Not homed</a></div></div>`).join("")}</div>
+  const U = DATA.units.filter(u => S.includes(u.store)), n = x => x.toLocaleString("en-US");
+  const dbaOf = st => (LOC_INFO[st] || {}).dba || STORE_DBA[st] || ((U.find(u => u.store === st) || {}).dba) || "Other";
+  const DBAS = [...new Set(S.map(dbaOf))];
+  if (DMV.dba && !DBAS.includes(DMV.dba)) DMV = {dba:"", st:""};
+  const crumbs = `<div class="dmcrumb"><a href="#dm" data-go="">All stores</a>${DMV.dba ? ` › <a href="#dm" data-go="${esc(DMV.dba)}">${esc(DMV.dba)}</a>` : ""}${DMV.st ? ` › <b>${esc(DMV.st)}</b>` : ""}</div>`;
+  const tile = (label, sub, units, go) => { const f = units.filter(u => u.fire).length;
+    return `<button type="button" class="dmtile" data-go="${esc(go)}"><b>${esc(label)}</b><small>${esc(sub)}</small><span><em>${n(units.length)}</em> units</span><span><em>${n(f)}</em> Fire Sale</span></button>`; };
+  let body = "";
+  if (!DMV.dba) body = `<div class="kidlab">Parent brands <small>tap one to see its locations</small></div><div class="dmtiles">${DBAS.map(b => { const st = S.filter(x => dbaOf(x) === b); return tile(b, st.length + (st.length === 1 ? " location" : " locations"), U.filter(u => st.includes(u.store)), b); }).join("")}</div>`;
+  else if (!DMV.st) { const st = S.filter(x => dbaOf(x) === DMV.dba);
+    body = `<div class="kidlab">${esc(DMV.dba)} locations <small>tap one to see its brands</small></div><div class="dmtiles">${st.map(x => tile(x, DMV.dba, U.filter(u => u.store === x), DMV.dba + "|" + x)).join("")}</div>`; }
+  else { const su = U.filter(u => u.store === DMV.st), mf = {}; su.forEach(u => { const m = mf[mfg(u.brand)] = mf[mfg(u.brand)] || {n:0, f:0}; m.n++; if (u.fire) m.f++; });
+    const old = su.filter(u => u.fire).sort(byAge).slice(0, 5);
+    body = `<div class="kidlab">${esc(DMV.st)} by manufacturer</div><table class="fsutab"><tr><th>Brand</th><th>Units</th><th>Fire Sale</th></tr>${Object.entries(mf).sort((a, b) => b[1].n - a[1].n).map(([b, m]) => `<tr><td>${esc(b)}</td><td>${m.n}</td><td>${m.f}</td></tr>`).join("")}</table>
+      ${old.length ? `<div class="kidlab">Oldest Fire Sale units</div><ul class="dmold">${old.map(u => `<li><a href="#${esc(u.id)}">${esc(u.brand + " " + u.name)}</a><small> Unit ${esc(u.unit)}${FIRE_AGE[u.id] ? ", " + FIRE_AGE[u.id] + " days" : ""}</small></li>`).join("")}</ul>` : ""}
+      <div class="dmlinks"><a class="ghost" href="#store/${slug(DMV.st)}">Store page</a><a class="ghost" href="#inventory/${slug(DMV.st)}">Inventory</a><a class="ghost" href="#nothome/${slug(DMV.st)}">Not homed</a></div>`; }
+  app.innerHTML = `<article class="card dmcard"><div class="sect">
+    <h1 class="dmhead">${esc(name)} ${esc(title)}</h1><p class="fine" style="margin-top:2px">${S.length} locations, ${n(U.length)} units on the DT, ${n(U.filter(u => u.fire).length)} Fire Sale</p>
+    ${crumbs}${body}
+    <div class="dmcols"><section id="dmfsu" class="kid"><p class="fine">Loading Fire Sale sales...</p></section><section id="admkid" class="kid"><p class="fine">Loading who is using the DTs...</p></section></div>
     <p class="fine" style="margin-top:14px">Need something? Tap <b>Ask Spark</b>. Every request goes to Brandon.</p>
     <button class="copy" id="dmout" style="margin-top:8px">Sign out</button></div></article>
     <style>${(ADMIN_CSS.match(/\.kid[^{]*\{[^}]*\}/g) || []).join("")}</style>`;
-  document.getElementById("dmout").onclick = () => { dmSignOut(); document.getElementById("askbtn")?.remove(); dmHome(); };
+  app.querySelectorAll("[data-go]").forEach(el => el.onclick = e => { e.preventDefault(); const [a, b] = String(el.dataset.go).split("|"); DMV = {dba:a || "", st:b || ""}; dmHome(); window.scrollTo(0, 0); });
+  document.getElementById("dmout").onclick = () => { dmSignOut(); document.getElementById("askbtn")?.remove(); DMV = {dba:"", st:""}; dmHome(); whoBar(); };
+  fsuSoldCard("dmfsu", DMV.st ? [DMV.st] : DMV.dba ? S.filter(x => dbaOf(x) === DMV.dba) : S);
   try { kidCard(); } catch(e){}
   try { askInit(); } catch(e){}
 }
+/* Signed in as (Brandon Dec 3 2026): every page shows who is signed in and their role, for example "Signed in as: DM Josh". */
+const ROLE_NAME = {isr:"ISR", bm:"BM", gm:"GM", dm:"DM", team:"Team", admin:"Admin"};
+function whoBar(){
+  document.getElementById("whobar")?.remove(); if (!realCode()) return;
+  const first = (ls.get("sparkdmname") || ls.get("sparkfirst") || "").split(" ")[0], v = viewAs();
+  const role = realAdm() ? "admin" : (ls.get("sparkrole") || "team");
+  const d = document.createElement("div"); d.id = "whobar"; d.className = "whobar";
+  d.textContent = "Signed in as: " + (ROLE_NAME[role] || "Team") + (first ? " " + first : "") + (v ? ". Viewing as " + (v === "customer" ? "Customer" : (ROLE_NAME[v] || v)) : "");
+  const hb = document.querySelector(".brandbar"); if (hb) hb.after(d); else document.body.prepend(d);
+}
+window.addEventListener("load", () => setTimeout(whoBar, 60)); window.addEventListener("hashchange", () => setTimeout(whoBar, 80));
 /* Ask Spark (Brandon Dec 1 2026): a helper button for signed in team members. Ask a question in plain words and it takes you
    to the right page, finds a unit, or does the thing on the spot (tag request, not homed list). Anything it can't do yet,
    plus any idea or problem, goes to Brandon (action "feedback": Feedback tab and an email) so it gets built fast. */
