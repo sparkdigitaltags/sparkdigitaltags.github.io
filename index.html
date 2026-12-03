@@ -3399,8 +3399,8 @@ function homeStore(){ const h = decodeURIComponent(location.hash.slice(1)), u = 
 function homeBtn(){
   let b = document.getElementById("homebtn"); const st = homeStore(), here = st && location.hash.toLowerCase() === "#store/" + slug(st);
   if (!b) { b = document.createElement("a"); b.id = "homebtn"; b.className = "backbtn homebtn"; document.body.appendChild(b); }
-  const team = getCode() || isStandalone(), bt = typeof isBT === "function" && isBT();
-  if (here || !team || bt || (!st && /^#stores$/i.test(location.hash))) { b.hidden = true; a2hsBar(); return; }   // team only, never the customer
+  // Every POV gets Home: customer, beta tester, ISR, BM, GM, DM, admin (Brandon Dec 3 2026). Hidden only where you already are home.
+  if (here || (!st && /^#stores$/i.test(location.hash))) { b.hidden = true; a2hsBar(); return; }
   b.hidden = false; b.href = st ? "#store/" + slug(st) : "#stores"; b.textContent = "⌂ Home"; b.setAttribute("aria-label", st ? st + " store home page" : "Pick your store"); a2hsBar();
 }
 /* Store list: where Home goes when the phone has not opened a store yet (a new home screen app on iPhone starts empty). */
