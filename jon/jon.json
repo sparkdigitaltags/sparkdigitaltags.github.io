@@ -10,7 +10,7 @@
    "sent": "11/30/2026",
    "note": "",
    "after": "Brandon sends to Sheffield Dealer Setup for a dealer number.",
-   "lk": "wIL8xXCtdJ3RXhUCbrMC4pOlPDK6gZ9fAas1rTK7arHXQoFmfy2N5nJae7DMvSv3XdsZntYVZP8V6l7MqNEU0aL565lXYuWqSALW9MjjO7o18rZCH+OrFghKHTTIEstgighxxfBxQ+nU+XD4vvlF"
+   "lk": "z3igeavLWMq00VeB6bH2U/pwXt8pG0/APkRpDGLB1twwlDTG8p4qTHIT1dyYlFsQrZJ2ZwQzrwjnpSbTp4LgoccF/FY20gRuSg6NPPLZFInD7aUnOeNjYHhZJHg8qgrypMX8SPm0fqJ9P5zCO3ND"
   },
   {
    "lender": "Sheffield",
@@ -22,7 +22,7 @@
    "sent": "11/30/2026",
    "note": "",
    "after": "Brandon sends to Sheffield Dealer Setup for a dealer number.",
-   "lk": "Vt8I9siSOjd+gfIdQL18hcyB0hqEUFiz8ujM6H3xErFiMpV3pjW6RIqPSb79jMkZ5MpvWZCTlGvPHdHJQb+fzIut0KEXe5HNx4Eqx2cyZ88+KBCKcrKZEpieudQaS30Dj9YVkkqh+oI/8G873tZF"
+   "lk": "oM1zeGGXup66QPnXBFnQn6PjIMQNMS1GPYgeN/N66CpQmh2wkV6KPAlTZK5pnWTOzWeEzIV6zf2OqDmCa/Sifmn7JbNPYbdpBYAKNcTtv2GvJAM8UWJAaZBqseh+F8EXf82nt61jxxED1Dz9aOWI"
   },
   {
    "lender": "Terrace",
@@ -39,7 +39,7 @@
   },
   {
    "lender": "Koalafi",
-   "doc": "Lender docs",
+   "doc": "ACH Forms",
    "stores": [
     "GAUT Gonzales"
    ],
@@ -50,7 +50,7 @@
   },
   {
    "lender": "Koalafi",
-   "doc": "Lender docs",
+   "doc": "ACH Forms",
    "stores": [
     "GAUT Baton Rouge"
    ],
@@ -60,10 +60,10 @@
    "after": ""
   }
  ],
- "sig": "da8116fab7f899597874b8768269083b2cd78afd80f7fb7d9c7ed5b6f86c1db0",
+ "sig": "82a9945eefe93cc40bbbc98827fc5093a148beefe543ca3040a56ac24e4cb2eb",
  "kdf": {
-  "salt": "2G5yGiT+olHDFSBIGi5zSA==",
+  "salt": "hWjzGJzQpitjzLlk1PRhmQ==",
   "iter": 200000
  },
- "updated": "12/1/2026 2:07 PM"
+ "updated": "12/3/2026 2:07 PM"
 }
