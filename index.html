@@ -674,6 +674,16 @@ function fireMini(u){
   w.insertAdjacentHTML("afterbegin", '<span class="firemini fl" aria-hidden="true"></span>');   // price lightly engulfed in pulsing flames, no icon (Brandon Dec 3 2026)
   const t = document.createElement("div"); t.className = "firenote"; t.textContent = "Ask for details"; (n.closest(".row") || n).after(t);
 }
+/* Fold (Kayde, Denton, Dec 3 2026): Compare and Like models open on tap so ISRs homing units don't scroll past them.
+   Each phone remembers which ones were left open. */
+function foldSec(box, key, label){
+  if (!box || box.hidden || !box.innerHTML.trim() || box.querySelector(":scope > details.fold")) return;
+  const open = ls.get("sparkfold_" + key) === "1";
+  if (!document.getElementById("foldcss")) { const st = document.createElement("style"); st.id = "foldcss"; st.textContent = `details.fold>summary{cursor:pointer;list-style:none;font-weight:800;font-size:17px;padding:12px 14px;border:1px solid #ddd;border-radius:12px;background:#f7f7f7;display:flex;justify-content:space-between;align-items:center}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary:after{content:"Show ▾";font-size:13px;font-weight:700;color:#1F2A5A}details.fold[open]>summary:after{content:"Hide ▴"}details.fold[open]>summary{margin-bottom:10px}details.fold>h2{display:none}`; document.head.appendChild(st); }
+  const d = document.createElement("details"); d.className = "fold"; d.open = open;
+  d.innerHTML = `<summary>${esc(label)}</summary>`; while (box.firstChild) d.appendChild(box.firstChild); box.appendChild(d);
+  d.addEventListener("toggle", () => ls.set("sparkfold_" + key, d.open ? "1" : "0"));
+}
 function likeInit(u){
   try { fireMini(u); } catch(e){}
   const box = document.getElementById("likesec"); if (!box) return;
@@ -717,6 +727,7 @@ function likeInit(u){
     box.innerHTML = `<h2>Compare other ${esc(tname.toLowerCase())}</h2><p class="lksub">Like models from other brands, in stock at our stores today.</p>${shown.map(card).join("")}${rest.length ? `<div id="lkmore" hidden>${rest.map(card).join("")}</div><button type="button" class="lkall" id="lkallb">Show ${rest.length} more like models</button>` : ""}`;
     const lb = document.getElementById("lkallb"); if (lb) lb.onclick = () => { document.getElementById("lkmore").hidden = false; lb.remove(); };
     box.hidden = false;
+    foldSec(box, "like", "Like models from other brands");
   } catch(e){ console.error(e); }
 }
 
@@ -4036,7 +4047,7 @@ function discStart(box, u){
 function discTag(u){
   const c = document.getElementById("cmpsec"), q = document.getElementById("quizsec");
   let sw = false; try { sw = swipeTiers(u); } catch(e){ console.error(e); }
-  if (c) { const h = feat("compare") && !sw && !(LIKE_CUST_OFF && custView()) ? compareHtml(u) : ""; c.innerHTML = h; c.hidden = !h; }
+  if (c) { const h = feat("compare") && !sw && !(LIKE_CUST_OFF && custView()) ? compareHtml(u) : ""; c.innerHTML = h; c.hidden = !h; foldSec(c, "cmp", "More Power or Too Much Power?"); }
   if (q) { q.hidden = true; q.innerHTML = ""; }
   quizOverlay(u);
 }
