@@ -488,6 +488,8 @@ body.lsm.ats .lsmst{color:#FFF203}
 .hpstack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}.hpstack:empty{display:none}#hpstack~.lrow .galadd{display:flex;align-items:center;justify-content:center;text-align:center}.hpth{position:relative;aspect-ratio:1}.hpth img{width:100%;height:100%;object-fit:cover;border-radius:8px}.hpx{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:13px;padding:0}.homebtn{left:auto;right:auto;left:104px;text-decoration:none;display:inline-block}.homebtn[hidden]{display:none}.zbar[hidden]{display:none!important}.homebtn{left:10px!important;bottom:auto!important;top:calc(10px + env(safe-area-inset-top));background:#F5B400!important;color:#121212!important;padding:8px 14px}.a2hs{position:fixed;left:8px;right:8px;top:calc(56px + env(safe-area-inset-top));z-index:949;background:#F5B400;color:#121212;border-radius:14px;padding:10px 40px 10px 12px;box-shadow:0 4px 14px rgba(0,0,0,.3);font:600 14px system-ui;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.a2hs .go{border:0;border-radius:999px;background:#121212;color:#fff;padding:8px 14px;font-weight:800}.a2hs .x{position:absolute;right:8px;top:8px;border:0;background:none;font-size:16px}body:has(#homebtn:not([hidden])){padding-top:44px}.tmtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.tmtiles div{background:#f4f4f2;border-radius:10px;padding:10px;color:#121212}.tmtiles b{display:block;font-size:24px}.tmtiles span{font-size:12px;color:#555}.tmbars{display:flex;gap:4px;align-items:flex-end;height:150px;padding-bottom:30px}.tmbars div{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;position:relative}.tmbars i{display:flex;flex-direction:column;justify-content:flex-end;width:100%;background:#F5B400;border-radius:4px 4px 0 0;min-height:2px}.tmbars em{display:block;background:#1F2A5A;border-radius:4px 4px 0 0}.tmbars small{font-size:10px;color:#333}.tmbars span{position:absolute;bottom:-28px;font-size:9px;color:#666;transform:rotate(-45deg)}.tmtab{border-collapse:collapse;font-size:13px;color:#121212;min-width:720px}.tmtab th,.tmtab td{padding:6px 8px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}.tmfeed{list-style:none;padding:0;margin:0}.tmfeed li{padding:7px 0;border-bottom:1px solid #eee;color:#121212}.brief h3{margin:16px 0 6px}.jask{margin:4px 0;border-top:1px solid #eee;padding:6px 0}.jask summary{cursor:pointer;color:#121212}.jchips{display:flex;flex-wrap:wrap;gap:6px}.jchip{display:inline-flex;align-items:center;gap:5px;border:1px solid #ccc;border-radius:999px;padding:5px 10px;font-size:13px;color:#121212;background:#fff}.jchip.on{background:#1F7A3A;border-color:#1F7A3A;color:#fff}.jchip input{margin:0}.mhbar{position:sticky;bottom:0;background:#fff;padding:8px 0;z-index:3}.mhbar .copy[disabled]{opacity:.6}</style>
 
 <style id="deskcss">
+.firemini{display:inline-block;width:auto;white-space:nowrap;margin-left:10px;transform:rotate(-8deg);border:3px double #D7263D;color:#D7263D;background:#fff;font:900 12px/1 "Arial Black",Archivo,sans-serif;letter-spacing:.04em;padding:3px 6px;border-radius:6px;text-transform:uppercase;vertical-align:middle;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.firenote{font-size:12px;opacity:.85;margin-top:2px}
 table.fsutab.dmtab{color:var(--ink,inherit)!important}table.fsutab.dmtab th,table.fsutab.dmtab td{border-bottom:1px solid rgba(128,128,128,.3)!important;color:var(--ink,inherit)!important;background:transparent!important}
 .whobar{margin:6px auto 0;padding:6px 14px;border-radius:999px;background:#121212!important;color:#F5B400!important;border:1px solid #F5B400;font:700 13px system-ui;text-align:center;width:fit-content;max-width:92%}
 .dmhead{font-size:26px;line-height:1.15;margin:0;text-transform:none;letter-spacing:0}
@@ -648,9 +650,25 @@ function likePrice(x){
   const pay = (!x.lease && x.pay && x.term) ? `<small>As low as ${esc(x.pay)}/mo, $0 down for ${esc(x.term)} months at ${esc(x.apr)}% APR on approved credit</small>` : x.lease ? `<small>Lease to own. No credit needed.</small>` : "";
   return was + now + (x.save ? ` <b class="lks">Save ${esc(x.save)}</b>` : "") + pay;
 }
+/* Customer view switches (Brandon Dec 3 2026). LIKE_CUST_OFF hides "like models" and the compare section from customers; set it to
+   false to bring them back. Team members still see both. FIRE_MINI puts a small Fire Sale stamp next to the price for customers. */
+const LIKE_CUST_OFF = true, FIRE_MINI = true;
+const custView = () => !getCode();
+function fireMini(u){
+  document.querySelectorAll(".firemini,.firenote").forEach(e => e.remove());
+  if (!FIRE_MINI || !u.fire || !custView()) return;
+  const pr = document.querySelector('#app [data-sec="price"]'); if (!pr) return;
+  const n = pr.querySelector(".now.sm") || pr.querySelector(".now"); if (!n) return;
+  const s = document.createElement("span"); s.className = "firemini"; s.textContent = "Fire Sale";
+  const lab = n.classList.contains("sm") && n.parentElement ? n.parentElement.querySelector(".was") : null;
+  if (lab) lab.appendChild(s); else n.appendChild(s);
+  const t = document.createElement("div"); t.className = "firenote"; t.textContent = "Ask a team member for details."; (n.closest(".row") || n).after(t);
+}
 function likeInit(u){
+  try { fireMini(u); } catch(e){}
   const box = document.getElementById("likesec"); if (!box) return;
   box.hidden = true; box.innerHTML = "";
+  if (LIKE_CUST_OFF && custView()) return;
   try {
     const me = cmpOf(u); if (!me || !CMPM[me]) return;
     const [, , cat, tier] = CMPM[me]; const inv = cmpInv(), deck = deckOfUnit(u);
@@ -3881,7 +3899,7 @@ function discStart(box, u){
 function discTag(u){
   const c = document.getElementById("cmpsec"), q = document.getElementById("quizsec");
   let sw = false; try { sw = swipeTiers(u); } catch(e){ console.error(e); }
-  if (c) { const h = feat("compare") && !sw ? compareHtml(u) : ""; c.innerHTML = h; c.hidden = !h; }
+  if (c) { const h = feat("compare") && !sw && !(LIKE_CUST_OFF && custView()) ? compareHtml(u) : ""; c.innerHTML = h; c.hidden = !h; }
   if (q) { q.hidden = true; q.innerHTML = ""; }
   quizOverlay(u);
 }
