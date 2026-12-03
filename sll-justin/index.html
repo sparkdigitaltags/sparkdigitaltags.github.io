@@ -71,9 +71,9 @@ async function unlock(code){
 }
 function locked(){
   document.getElementById("stores").innerHTML="";
-  document.getElementById("main").innerHTML=`<form class="card unl" id="unl"><b>Enter your passcode</b><div class="note">It is in the text from Brandon. You only do this once on this device.</div><div class="r"><input id="pc" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Passcode" aria-label="Passcode"><button>Open</button></div><div class="err">${esc(msg)}</div></form>`;
+  document.getElementById("main").innerHTML=`<form class="card unl" id="unl"><b>Enter the last 4 of your cell</b><div class="note">You only do this once on this device.</div><div class="r"><input id="pc" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Last 4 of your cell" aria-label="Last 4 of your cell" inputmode="numeric" maxlength="4"><button>Open</button></div><div class="err">${esc(msg)}</div></form>`;
   document.getElementById("unl").onsubmit=async e=>{e.preventDefault();const c=document.getElementById("pc").value.trim();if(!c)return;
-    try{await unlock(c);try{localStorage.setItem(KS,c)}catch(x){}msg="";render()}catch(x){msg="That passcode did not work. Check the text from Brandon.";locked()}};
+    try{await unlock(c);try{localStorage.setItem(KS,c)}catch(x){}msg="";render()}catch(x){msg="That did not match. Use the last 4 digits of your cell.";locked()}};
 }
 function render(){
   const S=D.stores;if(!S.some(s=>s.id===cur)){let c="";try{c=localStorage.getItem(CS)||""}catch(e){}cur=S.some(s=>s.id===c)?c:S[0].id}
@@ -110,7 +110,7 @@ addEventListener("appinstalled",()=>{imsg.textContent="Installed. Look for the S
 function fire(){deferred.prompt();deferred.userChoice.then(c=>{if(c.outcome!=="accepted")imsg.textContent="No problem. Tap Install app any time."});deferred=null}
 go.onclick=()=>{
   if(inapp){help("Open this page in your regular browser first (Safari on iPhone, Chrome on Android), then tap Install app.");return}
-  if(ios){help("<ol><li>Tap the <b>Share</b> button (square with an arrow) at the bottom of Safari.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>The first time you open the Spark icon, enter the passcode from Brandon's text.");return}
+  if(ios){help("<ol><li>Tap the <b>Share</b> button (square with an arrow) at the bottom of Safari.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>The first time you open the Spark icon, enter the last 4 of your cell.");return}
   if(deferred){fire();return}
   if(android&&!samsung){waiting=true;go.textContent="Getting ready...";setTimeout(()=>{if(waiting){waiting=false;go.textContent="Install app";help("<ol><li>Tap the <span class='k'>&#8942;</span> three dots in the top right.</li><li>Tap <b>Add to home screen</b>.</li><li>Pick <b>Install</b>.</li></ol>")}},2500);return}
   if(samsung){help("Tap the <span class='k'>&#9776;</span> menu at the bottom, then <b>Add page to</b>, then <b>Home screen</b>.");return}
