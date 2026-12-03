@@ -6,58 +6,115 @@
 <meta name="robots" content="noindex">
 <title>Spark Lender Status</title>
 <meta name="apple-mobile-web-app-title" content="Lender Status">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="application-name" content="Lender Status">
 <meta name="theme-color" content="#16181d">
 <link rel="manifest" href="/sll-justin/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/m/sll-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/m/sll-192.png">
-<script>
-var APP="https://claude.ai/artifact/XekvMYRKGwW58Nk8qEoG3d";
-var standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
-if(standalone||/[?&]app=1/.test(location.search))location.replace(APP);
-</script>
 <style>
-body{margin:0;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#16181d;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center}
-.box{text-align:center;padding:28px 22px;max-width:400px;width:100%}
-.ic{width:120px;height:120px;border-radius:28px;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.45)}
-h1{font-size:26px;margin:18px 0 6px}
-p{color:#c7cad1;margin:0 0 24px}
-button,.b2{display:block;width:100%;border:0;border-radius:14px;padding:17px;font-size:19px;font-weight:700;background:#e8590c;color:#fff;cursor:pointer;text-decoration:none;box-sizing:border-box}
-.b2{background:#2a2e36;font-size:16px;padding:14px;margin-top:12px}
-.help{margin-top:16px;font-size:16px;color:#e5e7eb;display:none;text-align:left;background:#22252c;border-radius:12px;padding:16px}
-.help ol{margin:8px 0 0;padding-left:22px}.help li{margin:8px 0}
+:root{--bg:#f4f5f7;--card:#fff;--ink:#16181d;--mute:#6b7280;--line:#e5e7eb;--brand:#e8590c;--ok:#15803d;--okb:#e7f6ec;--warn:#b45309;--warnb:#fff6e0;--bad:#b91c1c;--badb:#fdecec;--blue:#1d4ed8;--blueb:#e8efff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#16181d;color:#fff;padding:14px 14px 10px;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:10px;max-width:640px;margin:0 auto}
+.top img{width:32px;height:32px;border-radius:8px;background:#fff}
+.top h1{margin:0;font-size:18px}.top small{display:block;color:#c7cad1;font-size:12px;font-weight:500}
+.stores{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none;max-width:640px;margin:0 auto}
+.stores::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid #3a3e47;background:#22252c;color:#e5e7eb;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;font-family:inherit}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+main{padding:12px 12px 40px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+.card h2{margin:0;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);padding:12px 14px 6px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);min-height:52px}
+.card h2+.row{border-top:0}
+.grow{flex:1}.lname{font-weight:700}.note{font-size:13px;color:var(--mute);margin-top:2px}
+.pill{display:inline-block;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;min-width:96px;text-align:center;flex:0 0 auto}
+.s-none{background:#eef0f3;color:#4b5563}.s-work{background:var(--warnb);color:var(--warn)}.s-sub{background:var(--blueb);color:var(--blue)}.s-live{background:var(--okb);color:var(--ok)}.s-na{background:#f3f4f6;color:#9ca3af}.s-stuck{background:var(--badb);color:var(--bad)}
+.rule{padding:10px 14px;border-top:1px solid var(--line);font-size:14px}.card h2+.rule{border-top:0}
+.sum{padding:4px 14px 2px;font-size:14px}
+.bar{height:8px;background:#eceef1;border-radius:99px;overflow:hidden;margin:4px 14px 12px}.bar i{display:block;height:100%;background:var(--ok)}
+.foot{text-align:center;color:var(--mute);font-size:13px;margin-top:16px}
+.empty{padding:22px;text-align:center;font-weight:700}
+.inst{background:#16181d;color:#fff;border-radius:14px;padding:14px;margin-bottom:12px;display:none}
+.inst b{display:block;font-size:16px}.inst p{margin:4px 0 0;color:#c7cad1;font-size:14px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:700;background:var(--brand);color:#fff;margin-top:10px;font-family:inherit;cursor:pointer}
+.help{margin-top:10px;font-size:15px;display:none;background:#22252c;border-radius:12px;padding:14px}
+.help ol{margin:8px 0 0;padding-left:22px}.help li{margin:6px 0}
 .k{display:inline-block;background:#3a3e47;border-radius:6px;padding:0 7px;font-weight:700}
+.unl{padding:14px}.unl .r{display:flex;gap:8px;margin-top:10px}.unl input{flex:1;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px}.unl button{border:0;border-radius:10px;background:#16181d;color:#fff;font-weight:700;padding:0 16px;min-height:44px;font-family:inherit}.err{color:var(--bad);font-weight:700;margin-top:6px;font-size:14px}
 </style>
 </head>
 <body>
-<div class="box">
-<img class="ic" src="/m/sll-512.png" alt="">
-<h1>Spark Lender Status</h1>
-<p id="msg">One tap puts the Spark app on this device.</p>
-<button id="go">Install app</button>
-<div class="help" id="help"></div>
-<a class="b2" href="https://claude.ai/artifact/XekvMYRKGwW58Nk8qEoG3d" id="open">Already installed? Open it</a>
-</div>
+<header><div class="top"><img src="/m/sll-192.png" alt=""><h1>Spark Lender Status<small id="sub">Lender launch by store</small></h1></div><div class="stores" id="stores"></div></header>
+<main>
+<div class="inst" id="inst"><b>Put this on your home screen</b><p id="imsg">One tap and it opens like an app, no sign in.</p><button class="btn" id="go">Install app</button><div class="help" id="help"></div></div>
+<div id="main"><div class="card"><div class="empty">Loading...</div></div></div>
+</main>
 <script>
 {
-var ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-var android=/Android/.test(ua), samsung=/SamsungBrowser/.test(ua), inapp=/; wv\)|FBAN|FBAV|Instagram|Claude/i.test(ua);
-var win=/Windows/.test(ua), deferred=null, waiting=false;
-var MC="/sll-justin/Spark-Lender-Status.mobileconfig", URLF="/sll-justin/Spark-Lender-Status.url";
-var go=document.getElementById("go"), msg=document.getElementById("msg");
-function help(h){var el=document.getElementById("help");el.innerHTML=h;el.style.display="block";el.scrollIntoView({behavior:"smooth",block:"nearest"})}
-if("serviceWorker" in navigator)navigator.serviceWorker.register("/sll-justin/sw.js",{scope:"/sll-justin/"}).catch(function(){});
-addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferred=e;if(waiting){waiting=false;go.textContent="Install app";fire()}});
-addEventListener("appinstalled",function(){msg.textContent="Installed. The Spark icon is on your home screen.";go.style.display="none";document.getElementById("help").style.display="none"});
-function fire(){deferred.prompt();deferred.userChoice.then(function(c){if(c.outcome!=="accepted")msg.textContent="No problem. Tap Install app any time."});deferred=null}
-var ANDROID_HELP="Chrome did not offer the one tap install. Do this instead:<ol><li>Tap the <span class='k'>&#8942;</span> three dots in the top right corner.</li><li>Tap <b>Add to home screen</b>.</li><li>Pick <b>Install</b>. Do not pick Create shortcut, that is the one that puts the Chrome logo on the icon.</li></ol>If you already installed it, look for the Spark icon on your home screen or in your app drawer.";
-go.onclick=function(){
-  if(inapp){help("Open this page in Chrome first. Tap the <span class='k'>&#8942;</span> menu and pick <b>Open in Chrome</b> (or copy this link into Chrome), then tap Install app.");return}
-  if(ios){if(MC){location.href=MC;help("Your iPhone will say a profile was downloaded.<ol><li>Open the <b>Settings</b> app (the gray gear).</li><li>Tap <b>Profile Downloaded</b> near the top.</li><li>Tap <b>Install</b>, enter your passcode, tap <b>Install</b> again.</li></ol>The Spark icon is now on your Home Screen.")}else help("<ol><li>Tap the <b>Share</b> button (square with an arrow) at the bottom of Safari.</li><li>Tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>");return}
+const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LENDERS=["Sheffield","Synchrony","Terrace","Koalafi","Acima","Snap","Octane","DCF","Western","Clicklease","CFS"];
+const TIERS=[["Prime",["Sheffield","Synchrony"]],["Near Prime",["Terrace"]],["Sub Prime",["Koalafi","Acima","Snap"]],["Commercial lenders",["Western","DCF","CFS"]],["Other lenders",["Octane","Clicklease"]]];
+const NAMES={Western:"Western Equipment Finance",DCF:"Direct Credit Funding",CFS:"Canon Financial Services"};
+const ST={none:"Not started",work:"Working",sub:"Submitted",live:"Live",stuck:"Stuck",na:"N/A"};
+const RANK={live:0,sub:0,work:0,stuck:0,none:1,na:2};
+const KS="sll_justin_k",CS="sll_justin_store";
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let RAW=null,D=null,cur="",msg="";
+function getCode(){let k="";try{const m=location.hash.match(/k=([A-Za-z0-9]+)/);if(m){k=m[1];localStorage.setItem(KS,k);history.replaceState(null,"",location.pathname)}else k=localStorage.getItem(KS)||""}catch(e){}return k}
+async function unlock(code){
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(RAW.kdf.salt),iterations:RAW.kdf.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const b=b64(RAW.data);D=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},key,b.slice(12))));
+}
+function locked(){
+  document.getElementById("stores").innerHTML="";
+  document.getElementById("main").innerHTML=`<form class="card unl" id="unl"><b>Enter your passcode</b><div class="note">It is in the text from Brandon. You only do this once on this device.</div><div class="r"><input id="pc" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Passcode" aria-label="Passcode"><button>Open</button></div><div class="err">${esc(msg)}</div></form>`;
+  document.getElementById("unl").onsubmit=async e=>{e.preventDefault();const c=document.getElementById("pc").value.trim();if(!c)return;
+    try{await unlock(c);try{localStorage.setItem(KS,c)}catch(x){}msg="";render()}catch(x){msg="That passcode did not work. Check the text from Brandon.";locked()}};
+}
+function render(){
+  const S=D.stores;if(!S.some(s=>s.id===cur)){let c="";try{c=localStorage.getItem(CS)||""}catch(e){}cur=S.some(s=>s.id===c)?c:S[0].id}
+  const s=S.find(x=>x.id===cur),st=l=>(s.lenders[l]||["none"])[0];
+  document.getElementById("stores").innerHTML=S.map(x=>`<button class="chip${x.id===cur?" on":""}" data-s="${esc(x.id)}">${esc(x.name)}</button>`).join("");
+  let a=0,t=0;LENDERS.forEach(l=>{const x=st(l);if(x!=="na"){t++;if(x==="live")a++}});
+  document.getElementById("sub").textContent=s.parent+" | "+a+" of "+t+" lenders live";
+  const core=TIERS.slice(0,3),met=core.filter(x=>x[1].some(l=>st(l)==="live")).length,pct=t?Math.round(a/t*100):0;
+  let h=`<div class="card"><h2>Launch goal: 1 live per tier (${met} of 3)</h2>`+core.map(x=>{const lv=x[1].filter(l=>st(l)==="live");return `<div class="rule">${lv.length?"&#9989;":"&#11036;"} <b>${x[0]}</b>: ${lv.length?esc(lv.join(", "))+" live":"none live yet"}</div>`}).join("")+`<div class="sum" style="margin-top:6px"><b>${a} of ${t}</b> lenders live</div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+  TIERS.forEach((x,i)=>{const list=x[1].map((l,j)=>[l,j]).sort((p,q)=>RANK[st(p[0])]-RANK[st(q[0])]||p[1]-q[1]).map(p=>p[0]);
+    h+=`<div class="card"><h2>${i<3?"Spark Stack: ":""}${x[0]}</h2>`+list.map(l=>{const v=s.lenders[l]||["none",""];return `<div class="row"><div class="grow"><div class="lname">${esc(NAMES[l]||l)}</div>${v[1]?`<div class="note">${esc(v[1])}</div>`:""}</div><span class="pill s-${esc(v[0])}">${ST[v[0]]||""}</span></div>`}).join("")+`</div>`});
+  h+=`<div class="foot">Updated ${esc(RAW.updated||D.asof||"")}. Questions? Call Brandon at <a href="tel:8177347074">817.734.7074</a>.</div>`;
+  document.getElementById("main").innerHTML=h;
+}
+document.getElementById("stores").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;cur=b.dataset.s;try{localStorage.setItem(CS,cur)}catch(x){}render();scrollTo(0,0)});
+const code=getCode();
+fetch("justin.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(async r=>{RAW=r;
+  if(code){try{await unlock(code);render();return}catch(e){try{localStorage.removeItem(KS)}catch(x){}}}
+  locked();
+  addEventListener("hashchange",async()=>{const c=getCode();if(c&&!D){try{await unlock(c);render()}catch(e){}}});
+}).catch(()=>{document.getElementById("main").innerHTML='<div class="card"><div class="empty">Could not load. Pull down to refresh.</div></div>'});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sll-justin/sw.js",{scope:"/sll-justin/"}).catch(()=>{});
+
+/* Install */
+const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const android=/Android/.test(ua),samsung=/SamsungBrowser/.test(ua),inapp=/; wv\)|FBAN|FBAV|Instagram|Claude/i.test(ua),win=/Windows/.test(ua);
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const inst=document.getElementById("inst"),go=document.getElementById("go"),imsg=document.getElementById("imsg");
+let deferred=null,waiting=false;
+if(!standalone)inst.style.display="block";
+function help(x){const el=document.getElementById("help");el.innerHTML=x;el.style.display="block"}
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;if(waiting){waiting=false;go.textContent="Install app";fire()}});
+addEventListener("appinstalled",()=>{imsg.textContent="Installed. Look for the Spark icon.";go.style.display="none";document.getElementById("help").style.display="none"});
+function fire(){deferred.prompt();deferred.userChoice.then(c=>{if(c.outcome!=="accepted")imsg.textContent="No problem. Tap Install app any time."});deferred=null}
+go.onclick=()=>{
+  if(inapp){help("Open this page in your regular browser first (Safari on iPhone, Chrome on Android), then tap Install app.");return}
+  if(ios){help("<ol><li>Tap the <b>Share</b> button (square with an arrow) at the bottom of Safari.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>The first time you open the Spark icon, enter the passcode from Brandon's text.");return}
   if(deferred){fire();return}
-  if(android&&!samsung){waiting=true;go.textContent="Getting ready...";setTimeout(function(){if(waiting){waiting=false;go.textContent="Install app";help(ANDROID_HELP)}},2500);return}
-  if(samsung){help("You are in Samsung Internet. Tap the <span class='k'>&#9776;</span> menu at the bottom, then <b>Add page to</b>, then <b>Home screen</b>. Or open this page in Chrome for the one tap install.");return}
-  if(win&&URLF){var a=document.createElement("a");a.href=URLF;a.download="Spark Lender Status.url";document.body.appendChild(a);a.click();a.remove();help("Drag <b>Spark Lender Status</b> from your Downloads onto your desktop. It has the Spark icon.");return}
+  if(android&&!samsung){waiting=true;go.textContent="Getting ready...";setTimeout(()=>{if(waiting){waiting=false;go.textContent="Install app";help("<ol><li>Tap the <span class='k'>&#8942;</span> three dots in the top right.</li><li>Tap <b>Add to home screen</b>.</li><li>Pick <b>Install</b>.</li></ol>")}},2500);return}
+  if(samsung){help("Tap the <span class='k'>&#9776;</span> menu at the bottom, then <b>Add page to</b>, then <b>Home screen</b>.");return}
+  if(win){help("In Chrome or Edge, click the install icon at the right end of the address bar, or open the <span class='k'>&#8942;</span> menu and choose <b>Install</b> (in Edge: <b>Apps</b>, then <b>Install this site as an app</b>). It then opens from your Start menu and taskbar like any app.");return}
   help("In Chrome or Edge, click the install icon at the right end of the address bar, or open the menu and choose <b>Install</b>.");
 };
 }
