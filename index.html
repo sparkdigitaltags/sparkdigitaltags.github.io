@@ -998,6 +998,7 @@ function locShow(u, r){
     ${map}
     <div class="lrow"><button class="copy" id="lupd">${r.loc ? "Update location" : "Set location"}</button><button class="ghost" id="lout">Sign out</button></div>
     ${r.canMap ? `<button class="ghost" id="lmapedit" style="width:100%;margin-top:8px">Edit store map labels</button>` : ""}
+    ${fmtOn(u) ? `<div id="lfmt" style="display:flex;gap:6px;margin-top:8px">${[["full", "Full page"], ["snub", "Snub (4 up)"]].map(([f, t]) => `<button type="button" class="${fmtGet(u) === f ? "copy" : "ghost"}" data-f="${f}" style="flex:1;margin:0">${t}</button>`).join("")}</div>` : ""}
     <button class="copy" id="lprint" style="width:100%;margin-top:8px">Print this tag</button>
     ${(() => { const n = DATA.units.filter(x => x.fire && TX_STORES.includes(x.store) && snorm(x.model) === snorm(u.model)).length; return n ? `<button class="ghost" id="lmodel" style="width:100%;margin-top:8px">Model ${esc(u.model)}: ${n} Fire Sale in Texas</button><ul class="ulist" id="lmodell" hidden></ul>` : ""; })()}
     ${sheetOk(u) ? `<button class="ghost" id="lsheet" style="width:100%;margin-top:8px">${sheetHas(u.id) ? "✓ On your 4 up sheet" : "Add to 4 up sheet"}</button>` : ""}
@@ -1010,6 +1011,7 @@ function locShow(u, r){
   if (lm) lm.onclick = () => { const o = document.createElement("div"); o.className="full"; o.innerHTML = `<div class="locmap">${mapSvg(u.store, r.loc)}</div>`; o.onclick=()=>o.remove(); document.body.appendChild(o); };
   document.getElementById("lupd").onclick = () => locEdit(u, r);
   const me = document.getElementById("lmapedit"); if (me) me.onclick = () => mapEdit(u, r); document.getElementById("lhang").onclick = () => hangEdit(u, r); const sb = document.getElementById("lsheet"); if (sb) sb.onclick = () => { sheetToggle(u.id); sb.textContent = sheetHas(u.id) ? "✓ On your 4 up sheet" : "Add to 4 up sheet"; }; const hp = document.getElementById("lhangp"); if (hp) hp.onclick = () => { window.open("hangers/" + slug(u.store) + ".pdf?v=1116", "_blank"); track("hangprint", {store:u.store, unit:u.unit}); }; const pq = document.getElementById("lprq"); if (pq) pq.onclick = () => priceReqEdit(u, r); document.getElementById("lprint").onclick = () => printTag(u);
+  const lfm = document.getElementById("lfmt"); if (lfm) lfm.querySelectorAll("button").forEach(bt => bt.onclick = () => { ls.set("sparkfmt:" + u.id, bt.dataset.f); lfm.querySelectorAll("button").forEach(x => x.className = x === bt ? "copy" : "ghost"); document.getElementById("lprintm").textContent = bt.dataset.f === "snub" ? "Snub picked. Print this tag gives the 4 up Snub size, front and back." : "Full page picked. Print this tag gives one letter page, same tag on both sides."; });
   const lmo = document.getElementById("lmodel"); if (lmo) lmo.onclick = () => { const L = document.getElementById("lmodell"); if (!L.hidden) { L.hidden = true; return; }
     L.innerHTML = DATA.units.filter(x => x.fire && TX_STORES.includes(x.store) && snorm(x.model) === snorm(u.model)).sort((a, b) => (b.store === u.store) - (a.store === u.store) || byAge(a, b)).map(x => urow(x, u.store)).join(""); L.hidden = false; };
   document.getElementById("lout").onclick = () => { signOut(u.store); document.getElementById("sharesec").hidden = true; document.getElementById("stonesec").hidden = true; document.body.classList.remove("staff"); locSignin(u); leadInit(u); };
@@ -1689,7 +1691,7 @@ async function hangEdit(u, r){
 
 /* Build a tag on the phone (Brandon Dec 2 2026: every DT unit must print a tag). Used when no stored or Drive tag exists.
    Full page, same face both sides, the Spark DT code is the hero. Prices come from the DT (team price when MAP hides it). */
-async function buildTagPdf(u){
+async function buildTagPdf(u, fmt){
   const ld = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
   if (!window.PDFLib) await ld("https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js");
   if (!window.qrcode) await ld("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js");
@@ -1708,7 +1710,7 @@ async function buildTagPdf(u){
   const fit = (t, f, sz, w, min = 5) => { t = T(t); while (sz > min && f.widthOfTextAtSize(t, sz) > w) sz -= 0.25; return sz; };
   const wrap = (t, f, sz, w) => { const out = []; let line = ""; for (const wd of T(t).split(/\s+/)) { const tryL = line ? line + " " + wd : wd; if (f.widthOfTextAtSize(tryL, sz) > w && line) { out.push(line); line = wd; } else line = tryL; } if (line) out.push(line); return out; };
   const img = async src => { try { const b = await fetch(src).then(r => r.arrayBuffer()); return /^data:image\/png|\.png(\?|$)/i.test(src) ? await doc.embedPng(b) : await doc.embedJpg(b); } catch(e){ return null; } };
-  const logo = await img(L.logo || "/m/lsm_logo.jpg"), photo = u.photo && DATA.photos[u.photo] ? await img(DATA.photos[u.photo]) : null;
+  const logo = await img(L.logo || "/m/lsm_logo.jpg"), psrc = u.photo ? (DATA.photos[u.photo] || (/^(data:image|https?:|\/)/.test(u.photo) ? u.photo : "")) : "", photo = psrc ? await img(psrc) : null;   // Dec 3 2026: u.photo can already be the image itself at runtime
   const qrDraw = (pg, text, x, y, s) => { const q = qrcode(0, "M"); q.addData(text); q.make(); const c = q.getModuleCount(), m = s / c;
     for (let r = 0; r < c; r++) for (let k = 0; k < c; k++) if (q.isDark(r, k)) pg.drawRectangle({x: x + k * m, y: y + s - (r + 1) * m, width: m + 0.05, height: m + 0.05, color: INK}); };
   const sl = slug(u.store), go = l => `https://sparkdigitaltags.github.io/go/?l=${l}&s=${sl}&t=u${u.unit}&u=${u.unit}`, dtUrl = SHARE_BASE + "#" + u.id;
@@ -1716,6 +1718,13 @@ async function buildTagPdf(u){
   const r = apr / 1200; let pmt = r === 0 ? sale / n : sale * r / (1 - Math.pow(1 + r, -n)); pmt = Math.round(pmt * 100) / 100;
   let bal = sale; for (let i = 0; i < n - 1; i++) bal = bal + Math.round(bal * r * 100) / 100 - pmt; const last = Math.round((bal + Math.round(bal * r * 100) / 100) * 100) / 100, total = pmt * (n - 1) + last;
   const $ = v => "$" + v.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  // fine print, shared by the full page and Snub versions
+  const store = (u.dba || "LSM Outdoor Power") + " " + u.store, leaseTxt = "Lease to own: this is a lease, not a loan or credit sale, offered through third party lease providers. You will not own the equipment until all scheduled payments are made or an early purchase option is used, and the total cost to own will be more than the price shown. Approval required and not guaranteed; see the lease agreement for complete terms. ";
+  const wasTxt = was && num(was) > sale ? "The Was or MSRP price shown is the manufacturer's suggested retail price for this model. It is not this store's former selling price, and the unit may not have sold at MSRP in this area. Savings shown are off MSRP. " : "";
+  const tail = "Warranty provided by the manufacturer; see dealer for complete terms. Price and availability subject to change. " + (u.fire ? "Fire Sale pricing applies to this unit only while supplies last. " : "") + store + ".";
+  const txt = lease ? leaseTxt + "Financing through Sheffield Financial and Terrace Finance is subject to each lender's own approval, terms and minimum amount financed. " + wasTxt + tail
+    : `Payment example. ${$(pmt)}/mo for ${n} months at ${u.apr}% APR on ${now} with $0 down: ${n - 1} payments of ${$(pmt)} and a final payment of ${$(last)}. Total of payments ${$(total)}. Before sales tax. Subject to credit approval by Sheffield Financial. ` +
+      `Financing disclosure. ${u.apr}% APR for ${n} months (expires ${u.promo_end}) is offered by Sheffield Financial, a division of Truist Bank, Member FDIC, to qualified buyers on approved credit. Not all buyers will qualify, and other rates and terms may apply based on credit. The payment shown is an example based on the price of ${now} with no down payment and does not include sales tax or the $150 origination fee, which will increase the payment. ` + leaseTxt + "Financing through Terrace Finance is subject to its own approval and terms. " + wasTxt + tail;
   const face = pg => {
     const W = 612, X0 = 22, X1 = 590, YB = 22, YT = 770, x0 = 36, x1 = 576, wd = x1 - x0;
     const hh = 40, ht = YT - 4;
@@ -1790,18 +1799,122 @@ async function buildTagPdf(u){
       pg.drawText(sb, {x: tx, y: yb + 4, size: fit(sb, H, 6.5, tw), font: H, color: hex("#CFCFCF")}); });
     // financing details
     const dy = lby - 14; pg.drawText("FINANCING DETAILS", {x: x0, y: dy, size: 8.5, font: B, color: INK});
-    const store = (u.dba || "LSM Outdoor Power") + " " + u.store, leaseTxt = "Lease to own: this is a lease, not a loan or credit sale, offered through third party lease providers. You will not own the equipment until all scheduled payments are made or an early purchase option is used, and the total cost to own will be more than the price shown. Approval required and not guaranteed; see the lease agreement for complete terms. ";
-    const wasTxt = was && num(was) > sale ? "The Was or MSRP price shown is the manufacturer's suggested retail price for this model. It is not this store's former selling price, and the unit may not have sold at MSRP in this area. Savings shown are off MSRP. " : "";
-    const tail = "Warranty provided by the manufacturer; see dealer for complete terms. Price and availability subject to change. " + (u.fire ? "Fire Sale pricing applies to this unit only while supplies last. " : "") + store + ".";
-    const txt = lease ? leaseTxt + "Financing through Sheffield Financial and Terrace Finance is subject to each lender's own approval, terms and minimum amount financed. " + wasTxt + tail
-      : `Payment example. ${$(pmt)}/mo for ${n} months at ${u.apr}% APR on ${now} with $0 down: ${n - 1} payments of ${$(pmt)} and a final payment of ${$(last)}. Total of payments ${$(total)}. Before sales tax. Subject to credit approval by Sheffield Financial. ` +
-        `Financing disclosure. ${u.apr}% APR for ${n} months (expires ${u.promo_end}) is offered by Sheffield Financial, a division of Truist Bank, Member FDIC, to qualified buyers on approved credit. Not all buyers will qualify, and other rates and terms may apply based on credit. The payment shown is an example based on the price of ${now} with no down payment and does not include sales tax or the $150 origination fee, which will increase the payment. ` + leaseTxt + "Financing through Terrace Finance is subject to its own approval and terms. " + wasTxt + tail;
     let fz = 7; let lines = wrap(txt, H, fz, wd); while (lines.length * fz * 1.25 > dy - 8 - (YB + 8) && fz > 4.5) { fz -= 0.2; lines = wrap(txt, H, fz, wd); }
     lines.forEach((ln, i) => pg.drawText(ln, {x: x0, y: dy - 12 - i * fz * 1.25, size: fz, font: H, color: GREY}));
     pg.drawRectangle({x: X0, y: YB, width: X1 - X0, height: YT - YB, borderColor: MAIN, borderWidth: 6});
   };
+  // Dec 3 2026 (Brandon): Snub version of the same tag. Quarter sheet, front and back, fine print moved to the back.
+  const head = (pg, X0, x1, ht) => { const hh = 24;
+    pg.drawRectangle({x: X0 + 2, y: ht - hh, width: x1 - X0 + 6, height: hh, color: INK});
+    let lw = 0; if (logo) { const s = Math.min((hh - 4) / logo.height, 70 / logo.width); lw = logo.width * s; pg.drawRectangle({x: X0 + 4, y: ht - hh, width: lw + 8, height: hh, color: WHITE}); pg.drawImage(logo, {x: X0 + 8, y: ht - hh + (hh - logo.height * s) / 2, width: lw, height: logo.height * s}); }
+    const st = T(u.store).toUpperCase(); pg.drawText(st, {x: X0 + lw + 18, y: ht - 15.5, size: fit(st, B, 8, 90), font: B, color: WHITE});
+    const br = T(u.brand).toUpperCase(), bs = fit(br, B, 13, 100); pg.drawText(br, {x: x1 - B.widthOfTextAtSize(br, bs), y: ht - 17, size: bs, font: B, color: WHITE});
+    return ht - hh; };
+  const snubFront = pg => {
+    const X0 = 8, X1 = 298, YB = 8, YT = 388, x0 = 16, x1 = 290, wd = x1 - x0;
+    let y = head(pg, X0, x1, YT - 3) - 17;
+    pg.drawText(T(u.name), {x: x0, y, size: fit(u.name, B, 14, wd), font: B, color: INK});
+    const ids = `Model ${u.model}   Serial ${u.serial}   Unit ${u.unit}`; pg.drawText(T(ids), {x: x0, y: y - 10, size: fit(ids, H, 6.5, wd), font: H, color: GREY});
+    // payment hero, Spark DT code right next to it
+    const ry1 = y - 17, rh = 96, ry0 = ry1 - rh, qb = 96, pw1 = wd - qb - 6;
+    pg.drawRectangle({x: x0, y: ry0, width: pw1, height: rh, color: MAIN});
+    if (lease) {
+      pg.drawText("TAKE IT HOME TODAY", {x: x0 + 8, y: ry1 - 14, size: 8, font: B, color: WHITE});
+      pg.drawText("LEASE TO OWN", {x: x0 + 8, y: ry1 - 40, size: fit("LEASE TO OWN", B, 18, pw1 - 16), font: B, color: GOLD});
+      pg.drawText("NOT A LOAN", {x: x0 + 8, y: ry1 - 61, size: fit("LEASE TO OWN", B, 18, pw1 - 16), font: B, color: WHITE});
+      const t = "No credit needed. Approvals up to $7,500."; pg.drawText(t, {x: x0 + 8, y: ry0 + 7, size: fit(t, B, 6.5, pw1 - 16), font: B, color: PINK});
+    } else {
+      pg.drawText("$0 DOWN", {x: x0 + 8, y: ry1 - 15, size: 9.5, font: B, color: WHITE});
+      const ps = $(pmt); let fs = 36; while (fs > 10 && B.widthOfTextAtSize(ps, fs) + B.widthOfTextAtSize("/mo", fs * 0.42) + 4 > pw1 - 16) fs -= 0.5;
+      pg.drawText(ps, {x: x0 + 8, y: ry0 + 25, size: fs, font: B, color: GOLD}); pg.drawText("/mo", {x: x0 + 11 + B.widthOfTextAtSize(ps, fs), y: ry0 + 25, size: fs * 0.42, font: B, color: GOLD});
+      const t = `for ${n} months at ${u.apr}% APR, expires ${u.promo_end}`; pg.drawText(T(t), {x: x0 + 8, y: ry0 + 9, size: fit(t, B, 6.5, pw1 - 16), font: B, color: PINK});
+    }
+    const qx = x1 - qb; pg.drawRectangle({x: qx, y: ry0, width: qb, height: qb, color: GOLD});
+    pg.drawRectangle({x: qx + 11, y: ry0 + 17, width: 74, height: 74, color: WHITE}); qrDraw(pg, dtUrl, qx + 13, ry0 + 19, 70);
+    const sm = "SCAN ME"; pg.drawText(sm, {x: qx + qb / 2 - B.widthOfTextAtSize(sm, 8) / 2, y: ry0 + 6, size: 8, font: B, color: INK});
+    // price
+    const py1 = ry0 - 6, ph = 40, py0 = py1 - ph, lx = x0 + 8, rx = x1 - 8;
+    pg.drawRectangle({x: x0, y: py0, width: wd, height: ph, color: INK});
+    if (was && num(was) > sale) {
+      const wl = u.fire ? "Was " : "MSRP "; pg.drawText(wl, {x: lx, y: py1 - 13, size: 7.5, font: B, color: WHITE});
+      const wx = lx + B.widthOfTextAtSize(wl, 7.5); pg.drawText(T(was), {x: wx, y: py1 - 13, size: 7.5, font: H, color: WHITE});
+      pg.drawLine({start: {x: wx - 1, y: py1 - 10.5}, end: {x: wx + H.widthOfTextAtSize(T(was), 7.5) + 1, y: py1 - 10.5}, thickness: 0.8, color: WHITE});
+      const nv = (u.fire ? "Now " : "Price ") + now; pg.drawText(T(nv), {x: lx, y: py0 + 8, size: fit(nv, B, 13, wd / 2 - 10), font: B, color: WHITE});
+      const sv = save || $(num(was) - sale), ss = fit(sv, B, 20, wd / 2 - 40); pg.drawText(T(sv), {x: rx - B.widthOfTextAtSize(T(sv), ss), y: py0 + 8, size: ss, font: B, color: GOLD});
+      pg.drawText("YOU SAVE", {x: rx - B.widthOfTextAtSize("YOU SAVE", 7), y: py1 - 12, size: 7, font: B, color: GOLD});
+    } else {
+      pg.drawText(u.fire ? "FIRE SALE PRICE" : "PRICE", {x: lx, y: py1 - 13, size: 7.5, font: B, color: PINK});
+      const ss = fit(now, B, 24, wd - 110); pg.drawText(T(now), {x: rx - B.widthOfTextAtSize(T(now), ss), y: py0 + 9, size: ss, font: B, color: WHITE});
+    }
+    // warranty
+    const wy = py0 - 15; pg.drawRectangle({x: x0, y: wy, width: wd, height: 11, color: LIGHT});
+    const wt = T(u.warranty || ""); if (wt) { const s = fit(wt, B, 6.5, wd - 12); pg.drawText(wt, {x: x0 + wd / 2 - B.widthOfTextAtSize(wt, s) / 2, y: wy + 3, size: s, font: B, color: INK}); }
+    // features and specs on the left, unit photo bottom right
+    const by1 = wy - 6, by0 = YB + 7, fw = 126;
+    let fy = by1 - 8;
+    [["KEY FEATURES", u.feats || []], ["SPECIFICATIONS", u.specs || []]].forEach(([hd, items]) => {
+      pg.drawText(hd, {x: x0, y: fy, size: 7, font: B, color: INK}); pg.drawRectangle({x: x0, y: fy - 3, width: 16, height: 1.3, color: MAIN}); fy -= 12;
+      items.slice(0, 4).forEach(t => { pg.drawCircle({x: x0 + 2, y: fy + 2, size: 1.1, color: MAIN}); pg.drawText(T(t), {x: x0 + 6, y: fy, size: fit(t, H, 6, fw - 8, 4), font: H, color: INK}); fy -= 9; });
+      fy -= 5; });
+    const px0 = x0 + fw + 6, pw = x1 - px0, phh = by1 - by0;
+    pg.drawRectangle({x: px0, y: by0, width: pw, height: phh, borderColor: LIGHT, borderWidth: 1});
+    if (photo) { const bw = pw - 8, bh = phh - 16, s = Math.min(bw / photo.width, bh / photo.height); pg.drawImage(photo, {x: px0 + 4 + (bw - photo.width * s) / 2, y: by0 + 12 + (bh - photo.height * s) / 2, width: photo.width * s, height: photo.height * s}); }
+    const cap = photo ? "Unit on display may vary." : "Photo coming"; pg.drawText(cap, {x: px0 + pw / 2 - H.widthOfTextAtSize(cap, 5) / 2, y: by0 + 4, size: 5, font: H, color: GREY});
+    if (u.fire) { const fx = px0 + pw - 72, fyy = by1 - 22; pg.drawRectangle({x: fx, y: fyy, width: 68, height: 18, color: WHITE, borderColor: hex("#D92940"), borderWidth: 1.6}); pg.drawText("FIRE SALE!", {x: fx + 34 - B.widthOfTextAtSize("FIRE SALE!", 10.5) / 2, y: fyy + 5, size: 10.5, font: B, color: hex("#D92940")}); }
+    pg.drawRectangle({x: X0, y: YB, width: X1 - X0, height: YT - YB, borderColor: MAIN, borderWidth: 3.5});
+  };
+  const snubBack = pg => {
+    const X0 = 8, X1 = 298, YB = 8, YT = 388, x0 = 16, x1 = 290, wd = x1 - x0;
+    const hy = head(pg, X0, x1, YT - 3);
+    const nm = T(`${u.brand} ${u.name}  Unit ${u.unit}`); pg.drawText(nm, {x: x0, y: hy - 13, size: fit(nm, B, 8, wd), font: B, color: INK});
+    // lender band, same three lenders and links as the full page tag
+    const lb = 46, lby = hy - 20 - lb; pg.drawRectangle({x: x0, y: lby, width: wd, height: lb, color: INK});
+    const P = [["sh", "#A11829", "GOOD CREDIT", lease ? "FINANCING" : (apr === 0 ? "0% APR" : `${u.apr}% APR`), lease ? "OPTIONS" : "FINANCING", "Sheffield Financial"],
+               ["te", "#1F2A5A", "FAIR CREDIT", "MORE WAYS", "TO PAY", "Mower Finance"], ["ko", "#111111", "ALL CREDIT", "LEASE TO OWN", "NOT A LOAN", "Build credit"]];
+    const colw = (wd - 6) / 3, s = 34;
+    P.forEach(([l, c, tier, t1, t2, sb], k) => { const xx = x0 + 3 + k * colw, yb = lby + 3;
+      pg.drawRectangle({x: xx, y: yb, width: colw - 3, height: lb - 6, color: hex(c), borderColor: WHITE, borderWidth: 0.6});
+      pg.drawRectangle({x: xx + 3, y: yb + 3, width: s, height: s, color: WHITE}); qrDraw(pg, go(l), xx + 5, yb + 5, s - 4);
+      const tx = xx + s + 6, tw = colw - s - 12;
+      pg.drawText(tier, {x: tx, y: yb + 31, size: fit(tier, B, 5.5, tw, 3), font: B, color: GOLD});
+      pg.drawText(T(t1), {x: tx, y: yb + 21, size: fit(t1, B, 7, tw, 3), font: B, color: WHITE}); pg.drawText(t2, {x: tx, y: yb + 13, size: fit(t2, B, 7, tw, 3), font: B, color: WHITE});
+      pg.drawText(sb, {x: tx, y: yb + 4, size: fit(sb, H, 5, tw, 3), font: H, color: hex("#CFCFCF")}); });
+    const dy = lby - 13; pg.drawText("FINANCING DETAILS", {x: x0, y: dy, size: 7.5, font: B, color: INK});
+    let fz = 7, lines = wrap(txt, H, fz, wd); while (lines.length * fz * 1.25 > dy - 8 - (YB + 8) && fz > 4) { fz -= 0.1; lines = wrap(txt, H, fz, wd); }
+    lines.forEach((ln, i) => pg.drawText(ln, {x: x0, y: dy - 11 - i * fz * 1.25, size: fz, font: H, color: GREY}));
+    pg.drawRectangle({x: X0, y: YB, width: X1 - X0, height: YT - YB, borderColor: MAIN, borderWidth: 3.5});
+  };
+  if (fmt === "snub") { snubFront(doc.addPage([306, 396])); snubBack(doc.addPage([306, 396])); return await doc.save(); }
   for (let i = 0; i < 2; i++) face(doc.addPage([612, 792]));
   return await doc.save();
+}
+
+/* Dec 3 2026 (Brandon): Full page or Snub toggle on any price tag. Starts on Denton 84215 (Scag Tiger Cat II for Erik);
+   set FMT_ALL true once Brandon approves it across Spark. Choice is saved per unit on this phone. */
+var FMT_ALL = false, FMT_UNITS = ["denton-84215-1e65bd"];
+function fmtOn(u){ return !!u && (FMT_ALL || FMT_UNITS.includes(u.id)); }
+function fmtNative(u){ return TB[u.id] && !TB[u.id].f ? "snub" : "full"; }
+function fmtGet(u){ const v = ls.get("sparkfmt:" + u.id); return v === "snub" || v === "full" ? v : fmtNative(u); }
+async function fmtPdf(bytes, fmt, u){
+  if (!window.PDFLib) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  const {PDFDocument, rgb} = PDFLib, src = await PDFDocument.load(bytes), cnt = src.getPageCount(), big = src.getPage(0).getWidth() > 450;
+  // a full page tag going to Snub is rebuilt as a real Snub (fine print on the back) so nothing prints too small to read
+  if (fmt === "snub" && big && u) { try { return await fmtPdf(await buildTagPdf(u, "snub"), "snub", null); } catch(e){} }
+  if (fmt === "full" && big) return bytes;
+  const out = await PDFDocument.create(), W = 612, H = 792, TW = 306, TH = 396;
+  const [f] = await out.embedPages([src.getPage(0)]), [b] = await out.embedPages([src.getPage(cnt > 1 ? 1 : 0)]);
+  const put = (pg, e, x, y, w, h) => { const s = Math.min(w / e.width, h / e.height); pg.drawPage(e, {x: x + (w - e.width * s) / 2, y: y + (h - e.height * s) / 2, width: e.width * s, height: e.height * s}); };
+  if (fmt === "full") { [f, b].forEach(e => put(out.addPage([W, H]), e, 0, 0, W, H)); return await out.save(); }
+  // Snub: top left of a 4 up sheet, back mirrored to the top right for long edge duplex, one cut line each way through the center
+  const cut = p => { p.drawLine({start:{x:W / 2, y:0}, end:{x:W / 2, y:H}, thickness:0.9, color:rgb(0.13, 0.13, 0.13)}); p.drawLine({start:{x:0, y:H / 2}, end:{x:W, y:H / 2}, thickness:0.9, color:rgb(0.13, 0.13, 0.13)}); };
+  const pf = out.addPage([W, H]); put(pf, f, 0, TH, TW, TH); cut(pf);
+  const pb = out.addPage([W, H]); put(pb, b, TW, TH, TW, TH); cut(pb);
+  return await out.save();
+}
+function fmtOpen(bytes, w, u, m, fmt){
+  const url = URL.createObjectURL(new Blob([bytes], {type: "application/pdf"}));
+  if (w && !w.closed) w.location.href = url; else { const a = document.createElement("a"); a.href = url; a.download = `Unit ${u.unit} ${fmt === "snub" ? "Snub" : "Full Page"}.pdf`; a.click(); }
+  m.innerHTML = (fmt === "snub" ? "Snub tag opened (top left of a 4 up sheet). Print double sided, flip on the long edge, then cut on the lines." : "Full page tag opened. Print double sided so the tag shows on both sides.") + ` <a class="copy" href="${url}" target="_blank" rel="noopener">Open it again</a>`;
 }
 
 /* Print this tag (Brandon Nov 14 2026). Signed in team members pull the real paper tag PDF from the Price Tags Drive folders.
@@ -1816,7 +1929,8 @@ async function printTag(u){
   if (TB[u.id]) {   // Nov 17 2026: open this unit's own tag PDF (front and back) straight from the DT, never bounce back
     if (!getKey()) { if (w) w.close(); m.textContent = "Your phone needs a fresh sign in to print. Tap Sign out below, sign back in, then tap Print this tag."; return; }
     try {   // Nov 19 2026 (Kayde, Denton): same format as Fire Sale singles: letter sheet, front top left, unit pic and DT QR back, double sided long edge
-      await tbBytes(u.id);
+      const tbb = await tbBytes(u.id);
+      if (fmtOn(u)) { const fm = fmtGet(u); fmtOpen(await fmtPdf(tbb, fm, u), w, u, m, fm); } else
       await sheetPrint([u.id], m, w);
       api({action:"tagpdf", store:u.store, unit:u.unit, pin:getPin(u.store) || "", code:getCode()}).then(() => { delete TS[u.store]; printGlow(u); }).catch(() => {});
       sparkDo("print", u); delete TS[u.store]; setTimeout(() => printGlow(u), 2500); return;
@@ -1828,13 +1942,16 @@ async function printTag(u){
   try {
     const q = await api({action:"tagpdf", store:u.store, unit:u.unit, pin:getPin(u.store) || "", code:getCode()});
     if (q.ok && q.pdf) {
+      if (fmtOn(u)) { try { const fm = fmtGet(u); fmtOpen(await fmtPdf(Uint8Array.from(atob(q.pdf), c => c.charCodeAt(0)), fm, u), w, u, m, fm); sparkDo("print", u); delete TS[u.store]; setTimeout(() => printGlow(u), 2500); return; } catch(e){} }
       const b = new Blob([Uint8Array.from(atob(q.pdf), c => c.charCodeAt(0))], {type:"application/pdf"}), url = URL.createObjectURL(b);
       if (w) w.location.href = url; else { const a = document.createElement("a"); a.href = url; a.download = q.name || ("Unit " + u.unit + ".pdf"); a.click(); }
       sparkDo("print", u); delete TS[u.store]; setTimeout(() => printGlow(u), 2500); m.textContent = "Tag opened. Use Print in that tab. The printed tag shows the in store price. Keep it in the store; never post or text it.";
     } else {
       if (ERRS[q.error] && q.error !== "nostore") { if (w) w.close(); signOut(u.store); locSignin(u, ERRS[q.error]); return; }
       // Dec 2 2026: no stored tag, so build it on this phone (every DT unit prints)
-      try { const wb = w && !w.closed ? w : null; m.textContent = "Building the tag..."; const bytes = await buildTagPdf(u); const url = URL.createObjectURL(new Blob([bytes], {type: "application/pdf"}));
+      try { const wb = w && !w.closed ? w : null; m.textContent = "Building the tag...";
+        if (fmtOn(u)) { const fm = fmtGet(u); fmtOpen(fm === "snub" ? await fmtPdf(await buildTagPdf(u, "snub"), "snub", null) : await buildTagPdf(u), wb, u, m, fm); sparkDo("print", u); return; }
+        const bytes = await buildTagPdf(u); const url = URL.createObjectURL(new Blob([bytes], {type: "application/pdf"}));
         if (wb) wb.location.href = url; else { const a = document.createElement("a"); a.href = url; a.download = "Unit " + u.unit + ".pdf"; a.click(); }
         sparkDo("print", u); m.innerHTML = `Tag opened. Print double sided so the same tag shows on both sides. <a class="copy" href="${url}" target="_blank" rel="noopener">Open it again</a>`; return; } catch(e){}
       if (w && !w.closed) w.close();
@@ -3322,8 +3439,8 @@ function ipTrainHtml(){
 
 /* ==== Nov 15 2026 batch 3 (Brandon) ==== */
 /* Version names: say "go back to V9" and Claude redeploys that version. */
-const SPARK_VERSION = {n:12, name:"Keep All Three", date:"Nov 17, 2026"};
-const SPARK_VERSIONS = [[12, "Keep All Three", "Same address, same unit IDs, same sheet. Tags print straight from the DT, 4 per sheet. Tags to Print screen. Admin dashboard inside the DT"], [11, "Today", "Beta Testers, Today screen, payment options ladder, bulk print and filters, pinch zoom test, Spark S, Move First!, admin To do"], [10, "Beta Ready", "Back button, jump links, map zoom, changed vs new tags, aging report truth, final names"], [9, "Blockers", "Tags to print, ready alert, Bounty Blockers, All Lenders, quiz must haves"],
+const SPARK_VERSION = {n:13, name:"Flip Size", date:"Dec 3, 2026"};
+const SPARK_VERSIONS = [[13, "Flip Size", "Full page or Snub toggle next to Print this tag. Testing on Denton 84215 (Scag Tiger Cat II) first"], [12, "Keep All Three", "Same address, same unit IDs, same sheet. Tags print straight from the DT, 4 per sheet. Tags to Print screen. Admin dashboard inside the DT"], [11, "Today", "Beta Testers, Today screen, payment options ladder, bulk print and filters, pinch zoom test, Spark S, Move First!, admin To do"], [10, "Beta Ready", "Back button, jump links, map zoom, changed vs new tags, aging report truth, final names"], [9, "Blockers", "Tags to print, ready alert, Bounty Blockers, All Lenders, quiz must haves"],
   [8, "Swipe", "It's HERE!, Too Much Power and More Power swipe, quiz overlay, top search"], [7, "Tag Requests", "Request a printed tag, Bounties oldest in TX, compare, discovery quiz"],
   [6, "No Flames", "Fire Sale flames removed, 3 Stones and LSM look tests"], [5, "Lab", "Spark Lab with live toggles"], [4, "Sherpa", "First sign in welcome, tour, daily prompts"],
   [3, "Chat", "Team chat and showroom drawing"], [2, "Finder", "All units on the DT and the unit finder"], [1, "Admin", "Spark Admin home and activity dashboard"]];
