@@ -488,8 +488,8 @@ body.lsm.ats .lsmst{color:#FFF203}
 .hpstack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}.hpstack:empty{display:none}#hpstack~.lrow .galadd{display:flex;align-items:center;justify-content:center;text-align:center}.hpth{position:relative;aspect-ratio:1}.hpth img{width:100%;height:100%;object-fit:cover;border-radius:8px}.hpx{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:13px;padding:0}.homebtn{left:auto;right:auto;left:104px;text-decoration:none;display:inline-block}.homebtn[hidden]{display:none}.zbar[hidden]{display:none!important}.homebtn{left:10px!important;bottom:auto!important;top:calc(10px + env(safe-area-inset-top));background:#F5B400!important;color:#121212!important;padding:8px 14px}.a2hs{position:fixed;left:8px;right:8px;top:calc(56px + env(safe-area-inset-top));z-index:949;background:#F5B400;color:#121212;border-radius:14px;padding:10px 40px 10px 12px;box-shadow:0 4px 14px rgba(0,0,0,.3);font:600 14px system-ui;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.a2hs .go{border:0;border-radius:999px;background:#121212;color:#fff;padding:8px 14px;font-weight:800}.a2hs .x{position:absolute;right:8px;top:8px;border:0;background:none;font-size:16px}body:has(#homebtn:not([hidden])){padding-top:44px}.tmtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.tmtiles div{background:#f4f4f2;border-radius:10px;padding:10px;color:#121212}.tmtiles b{display:block;font-size:24px}.tmtiles span{font-size:12px;color:#555}.tmbars{display:flex;gap:4px;align-items:flex-end;height:150px;padding-bottom:30px}.tmbars div{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;position:relative}.tmbars i{display:flex;flex-direction:column;justify-content:flex-end;width:100%;background:#F5B400;border-radius:4px 4px 0 0;min-height:2px}.tmbars em{display:block;background:#1F2A5A;border-radius:4px 4px 0 0}.tmbars small{font-size:10px;color:#333}.tmbars span{position:absolute;bottom:-28px;font-size:9px;color:#666;transform:rotate(-45deg)}.tmtab{border-collapse:collapse;font-size:13px;color:#121212;min-width:720px}.tmtab th,.tmtab td{padding:6px 8px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}.tmfeed{list-style:none;padding:0;margin:0}.tmfeed li{padding:7px 0;border-bottom:1px solid #eee;color:#121212}.brief h3{margin:16px 0 6px}.jask{margin:4px 0;border-top:1px solid #eee;padding:6px 0}.jask summary{cursor:pointer;color:#121212}.jchips{display:flex;flex-wrap:wrap;gap:6px}.jchip{display:inline-flex;align-items:center;gap:5px;border:1px solid #ccc;border-radius:999px;padding:5px 10px;font-size:13px;color:#121212;background:#fff}.jchip.on{background:#1F7A3A;border-color:#1F7A3A;color:#fff}.jchip input{margin:0}.mhbar{position:sticky;bottom:0;background:#fff;padding:8px 0;z-index:3}.mhbar .copy[disabled]{opacity:.6}</style>
 
 <style id="deskcss">
-.firemini{display:inline-block;width:auto;white-space:nowrap;margin-left:10px;transform:rotate(-8deg);border:3px double #D7263D;color:#D7263D;background:#fff;font:900 12px/1 "Arial Black",Archivo,sans-serif;letter-spacing:.04em;padding:3px 6px;border-radius:6px;text-transform:uppercase;vertical-align:middle;box-shadow:0 1px 4px rgba(0,0,0,.3)}
-.firenote{font-size:12px;opacity:.85;margin-top:2px}
+.firewrap{position:relative;display:inline-block}.firemini{position:absolute;right:-8px;top:-16px;z-index:2;display:inline-block;width:auto;white-space:nowrap;transform:rotate(-10deg);pointer-events:none;border:3px double #D7263D;color:#D7263D;background:#fff;font:900 12px/1 "Arial Black",Archivo,sans-serif;letter-spacing:.04em;padding:3px 6px;border-radius:6px;text-transform:uppercase;vertical-align:middle;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.firenote{font-size:13px;opacity:.9;margin-top:4px}.nowsm + .firenote{text-align:right}
 table.fsutab.dmtab{color:var(--ink,inherit)!important}table.fsutab.dmtab th,table.fsutab.dmtab td{border-bottom:1px solid rgba(128,128,128,.3)!important;color:var(--ink,inherit)!important;background:transparent!important}
 .whobar{margin:6px auto 0;padding:6px 14px;border-radius:999px;background:#121212!important;color:#F5B400!important;border:1px solid #F5B400;font:700 13px system-ui;text-align:center;width:fit-content;max-width:92%}
 .dmhead{font-size:26px;line-height:1.15;margin:0;text-transform:none;letter-spacing:0}
@@ -579,10 +579,10 @@ function tag(u){
       <div id="galup"></div>
     </div>
     <div class="price" data-sec="price">
-      ${u.maphide ? `<div class="row"><span class="was">${u.fire ? "Fire Sale" : "Sale"}</span></div><div class="now hidep">Price Too Low to Display Online</div>` : `${(!payHero || u.was || u.save) ? `<div class="row">${u.was ? `<span class="was">${wasLabel(u)} <s>${u.was}</s></span>` : (payHero ? "<span></span>" : `<span class="was">${u.fire ? "Fire Sale price" : "Price"}</span>`)}${u.save ? `<span class="save">You save <b>${u.save}</b></span>` : ""}</div>` : ""}
+      ${u.maphide ? `<div class="row"><span class="was">Price</span></div><div class="now hidep">Price Too Low to Display Online</div>` : `${(!payHero || u.was || u.save) ? `<div class="row">${u.was ? `<span class="was">${wasLabel(u)} <s>${u.was}</s></span>` : (payHero ? "<span></span>" : `<span class="was">Price</span>`)}${u.save ? `<span class="save">You save <b>${u.save}</b></span>` : ""}</div>` : ""}
       ${payHero ? `<div class="mo"><span class="mol">As low as</span><span class="moa">${u.pay}<small>/mo</small></span></div>
       <div class="moterms">$0 down for ${u.term} months at ${u.apr}% Annual Percentage Rate${u.promo_end ? ", promo expires " + u.promo_end : ""}. Sheffield Financial, on approved credit.</div>
-      <div class="row nowsm"><span class="was">${u.fire ? "Fire Sale price" : "Price"}</span><span class="now sm">${u.now}</span></div>` : `<div class="now">${u.now}</div>`}`}
+      <div class="row nowsm"><span class="was">Price</span><span class="now sm">${u.now}</span></div>` : `<div class="now">${u.now}</div>`}`}
       ${payHero ? "" : `<div class="pay">${payLine}</div>`}
       ${u.rebate ? `<div class="rebate">${esc(rebateText(u))}</div>` : ""}
     </div>
@@ -644,7 +644,7 @@ let CMP_INV = null;
 function cmpInv(){ if (CMP_INV) return CMP_INV; CMP_INV = {}; DATA.units.forEach(x => { const c = cmpOf(x); if (c) (CMP_INV[c] = CMP_INV[c] || []).push(x); }); return CMP_INV; }
 const fireAge = x => { try { return FIRE_AGE[x.id] || 0; } catch(e){ return 0; } };
 function likePrice(x){
-  if (x.maphide) return `<span class="lkp sm">${x.fire ? "Fire Sale price" : "Price"} too low to show online</span><small>Ask any team member for today's price</small>`;
+  if (x.maphide) return `<span class="lkp sm">Price too low to show online</span><small>Ask any team member for today's price</small>`;
   const now = x.now ? `<span class="lkp">${esc(x.now)}</span>` : "";
   const was = x.was ? `<s>${esc(x.was)}</s> ` : "";
   const pay = (!x.lease && x.pay && x.term) ? `<small>As low as ${esc(x.pay)}/mo, $0 down for ${esc(x.term)} months at ${esc(x.apr)}% APR on approved credit</small>` : x.lease ? `<small>Lease to own. No credit needed.</small>` : "";
@@ -660,9 +660,8 @@ function fireMini(u){
   const pr = document.querySelector('#app [data-sec="price"]'); if (!pr) return;
   const n = pr.querySelector(".now.sm") || pr.querySelector(".now"); if (!n) return;
   const s = document.createElement("span"); s.className = "firemini"; s.textContent = "Fire Sale";
-  const lab = n.classList.contains("sm") && n.parentElement ? n.parentElement.querySelector(".was") : null;
-  if (lab) lab.appendChild(s); else n.appendChild(s);
-  const t = document.createElement("div"); t.className = "firenote"; t.textContent = "Ask a team member for details."; (n.closest(".row") || n).after(t);
+  const w = document.createElement("span"); w.className = "firewrap"; while (n.firstChild) w.appendChild(n.firstChild); n.appendChild(w); w.appendChild(s);   // stamp sits over the MAP price (Brandon Dec 3 2026)
+  const t = document.createElement("div"); t.className = "firenote"; t.textContent = "Ask for details"; (n.closest(".row") || n).after(t);
 }
 function likeInit(u){
   try { fireMini(u); } catch(e){}
@@ -1966,7 +1965,7 @@ function stonesFor(u){
       ? ["Bill", small ? `Say "Take it home today with lease to own." Then: "It's not a loan. You own it once all the scheduled payments are made." Never quote a dollar amount down.` : `Point to the big number: ${u.pay ? u.pay + " a month for " + (u.term || 60) + " months" : "the monthly payment"}${Number(u.apr) === 0 ? " at 0% APR" : ""}. Say it like a monthly bill, not a price.`,
          small ? "Any time you say a lease payment, also say lease to own and that they own it after all payments." : Number(u.apr) === 0 ? "0% APR is the only rate we say out loud." : "Don't say the APR out loud. It's printed on the tag for them to read."]
       : ["Bill", small ? `Point to "Take it home today. Lease to own, not a loan." You can share the initial payment in person.` : `Point to the big number: $0 down, ${u.term || 60} months${u.apr ? " at " + u.apr + "% APR" : ""}. Say it like a monthly bill, not a price.`, "Never quote a payment from memory. The tag is your proof."],
-    ["Bargain", u.fire ? `Fire Sale: "This new unit is priced to make room for new inventory." Point to the Fire Sale price.` : `Point to the price on the tag. Need a better number? Use Request a price change.`, "Urgency is honest here: Fire Sale units are one of a kind."],
+    ["Bargain", u.fire ? `Fire Sale: "This new unit is priced to make room for new inventory." Point to the price.` : `Point to the price on the tag. Need a better number? Use Request a price change.`, "Urgency is honest here: Fire Sale units are one of a kind."],
     ["Brag", f.length ? `Pick one: ${f.slice(0, 2).map(x => '"' + x + '"').join(" or ")}. Tie it to their yard or their job.` : "Pick the one feature that solves their problem.", "One feature that fits beats a tour of all eight."],
     ["Bank", L.includes("dcf") ? `Buying for a business? Direct Credit Funding is our commercial lender for startups, businesses and fleets. They apply with business info and we work it as a business purchase. Personal buyer? Sheffield prequalify.` : `"Good credit, fair credit or still building, we have a way to pay, from 0% APR to no credit needed." Point to the three QR codes.`, L.includes("dcf") ? "Ask early if they buy under a business name. It changes the whole conversation." : "Let them pick the door that sounds like them."],
     ["Buy", `"Want me to hold it while you prequalify?" Then scan together.`, "Always ask. A hold is a yes you can follow up on."]
@@ -3850,7 +3849,7 @@ function discWhy(x, path, A){
   if (path === "com" && isCom(x)) w.push("Commercial grade, built for daily crews");
   if (path === "res" && A.grass === "sa" && cutMax(x) >= 4) w.push(`Cuts as high as ${cutMax(x)}" for St. Augustine`);
   if (isStand(x) && path === "com") w.push("Stand on: faster on and off, fits tight lots");
-  if (x.fire) w.push("Fire Sale price");
+  if (x.fire) w.push("Fire Sale");
   return w.slice(0, 2);
 }
 function discStart(box, u){
@@ -4626,7 +4625,7 @@ async function fsuSoldCard(id, stores){
     .sort((a, b) => b.q - a.q || b.v - a.v);
   const top = Math.max(1, ...locs.map(l => l.q));
   box.innerHTML = `<div class="kidh">🔥 Fire Sale units sold this month</div>
-    <p class="fine" style="margin:0 0 8px">Since ${esc(d.since)}, through the ${esc(d.asof.slice(0, 2) + "/" + d.asof.slice(2))} aging report. Dollars are the Fire Sale price on the tag. A unit that moved to another store is not counted.</p>
+    <p class="fine" style="margin:0 0 8px">Since ${esc(d.since)}, through the ${esc(d.asof.slice(0, 2) + "/" + d.asof.slice(2))} aging report. Dollars are the MAP price on the tag. A unit that moved to another store is not counted.</p>
     <div class="fsugrid">${Object.entries(by).sort((a, b) => b[1].q - a[1].q).map(([b, x]) => `<div class="fsut"><b>${x.q}</b><span>${esc(b)}</span><small>${money0(x.v)}</small></div>`).join("") || `<p class="fine">None sold yet this month.</p>`}</div>
     <div class="kidlab">By location <small>most sold first</small></div>
     <table class="fsutab"><tr><th>Location</th><th>Sold</th><th>$ sold</th><th>Left</th><th style="width:28%"></th></tr>${locs.map(l => `<tr><td>${esc(l.st)}<small> ${esc(l.dba)}</small></td><td><b>${l.q}</b></td><td>${money0(l.v)}</td><td>${l.left}</td><td><i style="display:block;height:8px;border-radius:4px;background:#e8590c;width:${Math.round(l.q / top * 100)}%"></i></td></tr>`).join("")}</table>`;
