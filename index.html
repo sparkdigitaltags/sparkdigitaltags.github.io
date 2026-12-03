@@ -3400,6 +3400,7 @@ function homeBtn(){
   let b = document.getElementById("homebtn"); const st = homeStore(), here = st && location.hash.toLowerCase() === "#store/" + slug(st);
   if (!b) { b = document.createElement("a"); b.id = "homebtn"; b.className = "backbtn homebtn"; document.body.appendChild(b); }
   // Every POV gets Home: customer, beta tester, ISR, BM, GM, DM, admin (Brandon Dec 3 2026). Hidden only where you already are home.
+  if (typeof isDM === "function" && isDM()) { b.hidden = /^#dm$/i.test(location.hash); b.href = "#dm"; b.textContent = "⌂ Home"; b.setAttribute("aria-label", "My DM home"); a2hsBar(); return; }   // DMs go home to their DM page (Dec 3 2026)
   if (here || (!st && /^#stores$/i.test(location.hash))) { b.hidden = true; a2hsBar(); return; }
   b.hidden = false; b.href = st ? "#store/" + slug(st) : "#stores"; b.textContent = "⌂ Home"; b.setAttribute("aria-label", st ? st + " store home page" : "Pick your store"); a2hsBar();
 }
@@ -4485,6 +4486,7 @@ function route(){
   if (/^beta$/i.test(h)) { window.scrollTo(0, 0); return betaPage(); }
   if (/^stores$/i.test(h)) { setManifest(""); window.scrollTo(0, 0); return storesPage(); }
   if (/^team$/i.test(h)) { window.scrollTo(0, 0); return teamPage(); }
+  if (/^dm$/i.test(h)) { window.scrollTo(0, 0); return dmHome(); }
   if (/^sandbox$/i.test(h)) { window.scrollTo(0, 0); return sandboxPage(); }
   if (/^brief$/i.test(h)) { window.scrollTo(0, 0); return briefPage(); }
   { const mh = /^homing\/(.+)$/i.exec(h); if (mh) { window.scrollTo(0, 0); const st = STORES.find(x => slug(x) === slug(mh[1])); if (st) return massHome(st); } }
@@ -4544,6 +4546,59 @@ async function notHomed(st){
   paint();
 }
 
+/* Division Manager home (Brandon Dec 3 2026): sparkdigitaltags.github.io/#dm . Template for every DM. A DM signs in with their
+   sparkpowerequipment.com email and the last 4 of their cell. The backend (DM_ACCTS in Code.gs) decides the name, title and stores.
+   The page shows "<Name> <Title>" at the top, a dashboard of every location they run, Who's using the DTs for their stores,
+   and Ask Spark. Every Ask Spark question a DM types also goes to Brandon (kind "dm"). DMs follow the same Price Tag rules as
+   everyone: no price changes here, price requests go through Brandon's approval, and no cost, Min Sale or lender columns. */
+const DM_FIRST = {"josh@sparkpowerequipment.com": "Keller"};   // one store from each DM's list, used for the first sign in call
+const isDM = () => !!ls.get("sparkdm") && !!realCode() && !viewAs();
+const dmStores = () => STORES.filter(st => String(getPin(st) || "").charAt(0) === "@");
+function dmSignOut(){ dmStores().forEach(st => { delete MEM[st]; ls.del(pinKey(st)); }); delete MEM._code; delete MEM._k;
+  ["sparkcode","sparkk","sparkrole","sparkadm","sparkfirst","sparkchat","sparkdm","sparkdmname","sparkdmtitle"].forEach(k => ls.del(k)); }
+function dmHome(){
+  document.title = "DM Home";
+  if (!isDM()) {
+    app.innerHTML = `<article class="card"><div class="sect"><h2>Division Manager sign in</h2>
+      <form id="dmf"><div style="display:grid;gap:8px"><input id="dme" type="email" autocomplete="username" placeholder="Your work email (name@sparkpowerequipment.com)" aria-label="Work email">
+      <input id="dmc" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Last 4 of your cell" aria-label="Last 4 of your cell"><button class="copy copyall">Sign in</button></div></form>
+      <p class="fine" id="dmm"></p></div></article>`;
+    document.getElementById("dmf").onsubmit = async e => { e.preventDefault();
+      const email = document.getElementById("dme").value.trim().toLowerCase(), code = document.getElementById("dmc").value.trim(), m = document.getElementById("dmm");
+      if (!/^[^@\s]+@sparkpowerequipment\.com$/.test(email)) { m.textContent = "Use your sparkpowerequipment.com email."; return; }
+      if (!/^\d{4}$/.test(code)) { m.textContent = "Your code is the last 4 digits of your cell."; return; }
+      if (!DM_FIRST[email]) { m.textContent = "That email is not set up as a Division Manager yet. Text Brandon at 817.734.7074."; return; }
+      m.textContent = "Checking...";
+      try { const r = await api({action:"check", store:DM_FIRST[email], pin:"@" + email, code});
+        if (!r.ok) { m.textContent = r.error === "code" ? "That code does not match the cell on file. Use the last 4 of your cell." : r.error === "locked" ? "Too many wrong tries. Wait an hour and try again." : "Sign in did not work. Text Brandon at 817.734.7074."; return; }
+        keepKey(r); chatFlag(r); MEM._code = code; ls.set("sparkcode", code); ls.set("sparkall", ""); MEM._all = false;
+        (r.stores || []).forEach(x => { MEM[x] = "@" + email; ls.set(pinKey(x), "@" + email); });
+        ls.set("sparkdm", email); ls.set("sparkdmname", r.name || ""); ls.set("sparkdmtitle", r.title || ""); ls.set("sparkrole", "dm");
+        track("signin", {store:DM_FIRST[email], pin:"@" + email, code, d:"dm"}); dmHome(); try { askInit(); } catch(_){}
+      } catch(err){ m.textContent = "Could not connect. Check your signal and try again."; } };
+    return;
+  }
+  const S = dmStores(), name = ls.get("sparkdmname") || "", title = ls.get("sparkdmtitle") || "DM";
+  const U = DATA.units.filter(u => S.includes(u.store)), F = U.filter(u => u.fire);
+  const age = u => FIRE_AGE[u.id] || 0, n = x => x.toLocaleString("en-US");
+  const rows = S.map(st => { const u = U.filter(x => x.store === st), f = u.filter(x => x.fire), old = f.slice().sort(byAge)[0];
+    return {st, u:u.length, f:f.length, dba:(u[0] && u[0].dba) || STORE_DBA[st] || "", old}; });
+  app.innerHTML = `<article class="card"><div class="sect">
+    <h2 style="margin-bottom:2px">${esc(name)} ${esc(title)}</h2><p class="fine" style="margin-top:0">${S.length} locations, ${n(U.length)} units on the DT, ${n(F.length)} Fire Sale</p>
+    <section id="admkid" class="kid"><p class="fine">Loading who is using the DTs...</p></section>
+    <h3 style="margin:16px 0 6px">My locations</h3>
+    <div style="display:grid;gap:8px">${rows.map(r => `<div style="border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#fff;color:#1d1d1f">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">${esc(r.st)}</b><small style="color:#666">${esc(r.dba)}</small></div>
+      <div style="display:flex;gap:14px;margin:4px 0 6px"><span><b>${n(r.u)}</b> units</span><span><b>${n(r.f)}</b> Fire Sale</span></div>
+      ${r.old ? `<div class="fine" style="margin:0 0 6px">Oldest Fire Sale: <a href="#${esc(r.old.id)}">${esc(r.old.brand + " " + r.old.name)}</a>${age(r.old) ? ", " + age(r.old) + " days" : ""}</div>` : ""}
+      <div style="display:flex;flex-wrap:wrap;gap:6px"><a class="ghost" style="margin:0;padding:6px 10px" href="#store/${slug(r.st)}">Store page</a><a class="ghost" style="margin:0;padding:6px 10px" href="#inventory/${slug(r.st)}">Inventory</a><a class="ghost" style="margin:0;padding:6px 10px" href="#nothome/${slug(r.st)}">Not homed</a></div></div>`).join("")}</div>
+    <p class="fine" style="margin-top:14px">Need something? Tap <b>Ask Spark</b>. Every request goes to Brandon.</p>
+    <button class="copy" id="dmout" style="margin-top:8px">Sign out</button></div></article>
+    <style>${(ADMIN_CSS.match(/\.kid[^{]*\{[^}]*\}/g) || []).join("")}</style>`;
+  document.getElementById("dmout").onclick = () => { dmSignOut(); document.getElementById("askbtn")?.remove(); dmHome(); };
+  try { kidCard(); } catch(e){}
+  try { askInit(); } catch(e){}
+}
 /* Ask Spark (Brandon Dec 1 2026): a helper button for signed in team members. Ask a question in plain words and it takes you
    to the right page, finds a unit, or does the thing on the spot (tag request, not homed list). Anything it can't do yet,
    plus any idea or problem, goes to Brandon (action "feedback": Feedback tab and an email) so it gets built fast. */
@@ -4632,6 +4687,7 @@ function askOpen(){
     if (a.l.length) h += `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${a.l.map(([n, href]) => `<a class="copy" style="margin:0;padding:6px 12px;font-size:14px" href="${esc(href)}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${esc(n)}</a>`).join("")}</div>`;
     h += `<div style="margin-top:8px"><button type="button" class="ghost askfb" data-k="${esc(a.kind)}" style="margin:0;padding:6px 12px;font-size:14px">${a.fb ? "Send to Brandon" : "Not what you needed? Send to Brandon"}</button></div>`;
     say("bot", h);
+    if (typeof isDM === "function" && isDM()) { const st0 = askStore(); api({action:"feedback", store:st0, pin:getPin(st0) || (chatAuth() || {}).pin || "", code:getCode(), text, kind:"dm", page:location.hash.slice(0, 120)}).catch(() => {}); }   // every DM ask goes to Brandon (Dec 3 2026)
     const box = log.lastElementChild;
     box.querySelectorAll(".askfb").forEach(el => el.onclick = () => send(text, el.dataset.k, el));
     box.querySelectorAll(".askreq").forEach(el => el.onclick = async () => { const u = byId[el.dataset.id]; if (!u) return; el.disabled = true; el.textContent = "Sending...";
