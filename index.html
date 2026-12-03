@@ -3927,6 +3927,11 @@ function storeHome(st){
           ${TX_STORES.filter(x => x !== st).map(x => `<option value="=${esc(x)}">${esc(x)}</option>`).join("")}</select>
         <ul id="mml" class="ulist"></ul><p class="ucount" id="mmn"></p>` : ""}</div>` : ""}
     <button class="copy" id="sout">Sign out</button>`;
+  // Who's using the DTs on Josh's home page (Brandon Dec 3 2026). The backend sends him his own stores only (ACT_VIEWERS in Code.gs).
+  if (myRole() === "dm" && ACT_VIEWERS.includes(String(ls.get("sparkfirst") || "").trim().toLowerCase()) && !viewAs()) {   // dm check keeps out Josh Green and Josh Vincent
+    box.insertAdjacentHTML("afterbegin", `<style>${(ADMIN_CSS.match(/\.kid[^{]*\{[^}]*\}/g) || []).join("")}</style><section id="admkid" class="kid"><p class="admmut">Loading who is using the DTs...</p></section>`);
+    try { kidCard(); } catch(e){}
+  }
   const fb = () => { const b = (fire.length ? fire : units).slice().sort(byAge); b.label = b.length + (fire.length ? " Fire Sale units at " : " units at ") + st + (b.length > 5 ? ", scroll for more" : "") + ". Type to search every unit."; return b; };
   wireFinder("sh", st, fb);
   document.getElementById("sout").onclick = () => { signOut(st); storeHome(st); };
@@ -4109,6 +4114,7 @@ function mapOffPage(){
 const KID_DO = [["move","📍","Put units on the map","moving units on the store map"],["print","🖨️","Printed tags","printing tags"],["scan","📱","Opened a tag","opening tags"],
   ["find","🔍","Found a unit","finding units by serial"],["share","📣","Posted a unit","posting units on social"],["req","🙋","Asked for help","asking for tags and prices"],["signin","🔑","Signed in","signing in"]];
 let KID_CACHE = null;
+const ACT_VIEWERS = ["josh"];   // first names that see the Who is using the DTs card on their store home page, besides admins (Brandon Dec 3 2026)
 async function kidCard(){
   const box = document.getElementById("admkid"); if (!box) return;
   let r = KID_CACHE && Date.now() - KID_CACHE.at < 120000 ? KID_CACHE.r : null;
