@@ -19,7 +19,7 @@ body{margin:0;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 header{background:#16181d;color:#fff;padding:14px 14px 10px;position:sticky;top:0;z-index:5}
 .top{display:flex;align-items:center;gap:10px;max-width:640px;margin:0 auto}
 .top img{width:32px;height:32px;border-radius:8px;background:#fff}
-.top h1{margin:0;font-size:18px}.top small{display:block;color:#c7cad1;font-size:12px;font-weight:500}
+.top h1{margin:0;font-size:18px;flex:1}.who{font-size:11px;color:#c7cad1;text-align:right;line-height:1.25}.who b{display:block;color:#fff;font-size:13px}.top small{display:block;color:#c7cad1;font-size:12px;font-weight:500}
 .stores{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none;max-width:640px;margin:0 auto}
 .stores::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;border:1px solid #3a3e47;background:#22252c;color:#e5e7eb;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;font-family:inherit}
@@ -47,13 +47,14 @@ main{padding:12px 12px 40px;max-width:640px;margin:0 auto}
 </style>
 </head>
 <body>
-<header><div class="top"><img src="/m/sll-192.png" alt=""><h1>Spark Lender Status<small id="sub">Lender launch by store</small></h1></div><div class="stores" id="stores"></div></header>
+<header><div class="top"><img src="/m/sll-192.png" alt=""><h1>Spark Lender Status<small id="sub">Lender launch by store</small></h1><span class="who">Signed in as<b>Justin Houston</b></span></div><div class="stores" id="stores"></div></header>
 <main>
 <div class="inst" id="inst"><b>Put this on your home screen</b><p id="imsg">One tap and it opens like an app, no sign in.</p><button class="btn" id="go">Install app</button><div class="help" id="help"></div></div>
 <div id="main"><div class="card"><div class="empty">Loading...</div></div></div>
 </main>
 <script>
 {
+const WHO="Justin Houston",DATA="justin.json";
 const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LENDERS=["Sheffield","Synchrony","Terrace","Koalafi","Acima","Snap","Octane","DCF","Western","Clicklease","CFS"];
 const TIERS=[["Prime",["Sheffield","Synchrony"]],["Near Prime",["Terrace"]],["Sub Prime",["Koalafi","Acima","Snap"]],["Commercial lenders",["Western","DCF","CFS"]],["Other lenders",["Octane","Clicklease"]]];
@@ -90,7 +91,7 @@ function render(){
 }
 document.getElementById("stores").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;cur=b.dataset.s;try{localStorage.setItem(CS,cur)}catch(x){}render();scrollTo(0,0)});
 const code=getCode();
-fetch("justin.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(async r=>{RAW=r;
+fetch(DATA+"?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(async r=>{RAW=r;
   if(code){try{await unlock(code);render();return}catch(e){try{localStorage.removeItem(KS)}catch(x){}}}
   locked();
   addEventListener("hashchange",async()=>{const c=getCode();if(c&&!D){try{await unlock(c);render()}catch(e){}}});
