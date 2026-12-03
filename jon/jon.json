@@ -1,43 +1,6 @@
 {
  "items": [
   {
-   "lender": "Sheffield",
-   "doc": "Dealer Registration Package (DRP)",
-   "stores": [
-    "GAUT Baton Rouge"
-   ],
-   "via": "PandaDoc",
-   "sent": "11/30/2026",
-   "note": "",
-   "after": "Brandon sends to Sheffield Dealer Setup for a dealer number.",
-   "lk": "z3igeavLWMq00VeB6bH2U/pwXt8pG0/APkRpDGLB1twwlDTG8p4qTHIT1dyYlFsQrZJ2ZwQzrwjnpSbTp4LgoccF/FY20gRuSg6NPPLZFInD7aUnOeNjYHhZJHg8qgrypMX8SPm0fqJ9P5zCO3ND"
-  },
-  {
-   "lender": "Sheffield",
-   "doc": "Dealer Registration Package (DRP)",
-   "stores": [
-    "GAUT Gonzales"
-   ],
-   "via": "PandaDoc",
-   "sent": "11/30/2026",
-   "note": "",
-   "after": "Brandon sends to Sheffield Dealer Setup for a dealer number.",
-   "lk": "oM1zeGGXup66QPnXBFnQn6PjIMQNMS1GPYgeN/N66CpQmh2wkV6KPAlTZK5pnWTOzWeEzIV6zf2OqDmCa/Sifmn7JbNPYbdpBYAKNcTtv2GvJAM8UWJAaZBqseh+F8EXf82nt61jxxED1Dz9aOWI"
-  },
-  {
-   "lender": "Terrace",
-   "doc": "Partner Agreement",
-   "stores": [
-    "LSM San Antonio",
-    "GAUT Baton Rouge",
-    "GAUT Gonzales"
-   ],
-   "via": "PandaDoc",
-   "sent": "",
-   "note": "Sent for the LA and San Antonio locations.",
-   "after": "Brandon submits to Terrace so the stores can go live."
-  },
-  {
    "lender": "Koalafi",
    "doc": "ACH Forms",
    "stores": [
@@ -60,10 +23,10 @@
    "after": ""
   }
  ],
- "sig": "82a9945eefe93cc40bbbc98827fc5093a148beefe543ca3040a56ac24e4cb2eb",
+ "sig": "db4129f32d377e1044d3f6b2b6778d101fbf526752d9fa8792ff5b84416475b5",
  "kdf": {
-  "salt": "hWjzGJzQpitjzLlk1PRhmQ==",
+  "salt": "0kHb5TUOgQBYUdbIXiyIhQ==",
   "iter": 200000
  },
- "updated": "12/3/2026 2:07 PM"
+ "updated": "12/3/2026 4:06 PM"
 }
