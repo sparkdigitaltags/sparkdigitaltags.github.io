@@ -47,14 +47,14 @@ main{padding:12px 12px 40px;max-width:640px;margin:0 auto}
 </style>
 </head>
 <body>
-<header><div class="top"><img src="/m/sll-192.png" alt=""><h1>Spark Lender Status<small id="sub">Lender launch by store</small></h1><span class="who">Signed in as<b>Justin Houston</b></span></div><div class="stores" id="stores"></div></header>
+<header><div class="top"><img src="/m/sll-192.png" alt=""><h1>Spark Lender Status<small id="sub">Lender launch by store</small></h1><span class="who">Signed in as<b>Justin</b></span></div><div class="stores" id="stores"></div></header>
 <main>
 <div class="inst" id="inst"><b>Put this on your home screen</b><p id="imsg">One tap and it opens like an app, no sign in.</p><button class="btn" id="go">Install app</button><div class="help" id="help"></div></div>
 <div id="main"><div class="card"><div class="empty">Loading...</div></div></div>
 </main>
 <script>
 {
-const WHO="Justin Houston",DATA="justin.json";
+const WHO="Justin",DATA="justin.json";
 const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LENDERS=["Sheffield","Synchrony","Terrace","Koalafi","Acima","Snap","Octane","DCF","Western","Clicklease","CFS"];
 const TIERS=[["Prime",["Sheffield","Synchrony"]],["Near Prime",["Terrace"]],["Sub Prime",["Koalafi","Acima","Snap"]],["Commercial lenders",["Western","DCF","CFS"]],["Other lenders",["Octane","Clicklease"]]];

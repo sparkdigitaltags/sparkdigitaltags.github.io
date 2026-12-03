@@ -1,5 +1,5 @@
 """Builds the data file for each leadership Spark Lender Status app (no Claude sign in):
-sll-justin/justin.json (Justin Houston, justinCode) and sll-azure/azure.json (Azure Sessums, azureCode),
+sll-justin/justin.json (Justin Houston, justinCode) and sll-azure/azure.json (Azure Sessums, azureCode), sll-trey/trey.json (Trey Spillers, treyCode),
 from the Lender Launch artifact page. Usage: python3 tools/justin_sync.py <path to artifact index.html>
 This repo is public, so the whole payload goes out encrypted (AES-GCM, key from justinCode kept in
 the private Lender Launch app). Each page unlocks it with the code from his link or passcode.
@@ -26,7 +26,7 @@ for s in S["stores"]:
                    "lenders": {l: [v[0], clean(v[1] if len(v) > 1 else "")] for l, v in s.get("lenders", {}).items() if l in LENDERS}})
 data = {"stores": stores, "asof": S.get("updated", "")}
 root = os.path.join(os.path.dirname(__file__), "..")
-VIEWERS = [("sll-justin", "justin.json", "justinCode"), ("sll-azure", "azure.json", "azureCode")]
+VIEWERS = [("sll-justin", "justin.json", "justinCode"), ("sll-azure", "azure.json", "azureCode"), ("sll-trey", "trey.json", "treyCode")]
 for folder, fname, ck in VIEWERS:
     code = S.get(ck) or ""
     if not code:
