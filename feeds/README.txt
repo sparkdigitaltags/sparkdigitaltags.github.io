@@ -1,9 +1,9 @@
-Meta Commerce Manager scheduled feed URLs. Built 2026-12-04T18:47:25.297Z
-https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors.csv  (399 units)
+Meta Commerce Manager scheduled feed URLs. Built 2026-12-04T18:49:44.741Z
+https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors.csv  (389 units)
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Gatesville.csv  (62 units)
-https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Springtown.csv  (102 units)
+https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Springtown.csv  (98 units)
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Tyler.csv  (111 units)
-https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Weatherford.csv  (124 units)
+https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Weatherford.csv  (118 units)
 https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power.csv  (1036 units)
 https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power__Burleson.csv  (148 units)
 https://sparkdigitaltags.github.io/feeds/meta_LSM_Outdoor_Power__Colleyville.csv  (163 units)
