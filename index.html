@@ -1042,7 +1042,8 @@ function locShow(u, r){
   if (u.enc) teamPrice(u).then(tp => {
     if (!tp) return;
     if (tp.min) {   // Fire Sale units (Brandon Dec 2 2026): price is MAP; signed in team sees the Fire Sale list Min Sale Price
-      const el = document.createElement("div"); el.className = "tprice";
+      document.querySelectorAll("#app .tpmin").forEach(x => x.remove());   // one Min Sale card only, even after the team panel refreshes (Brandon Dec 4 2026)
+      const el = document.createElement("div"); el.className = "tprice tpmin";
       el.innerHTML = `<div class="tlbl">Min Sale Price. Team only. Never post, text or screenshot this price.</div><div class="tnow">${esc(tp.min)}</div><div class="tmeta">From the latest Fire Sale list. The tag and online price is MAP.</div>`;
       const prs = document.querySelector('#app [data-sec="price"]'); if (prs) { el.style.margin = "12px 16px 4px"; prs.after(el); } else box.insertBefore(el, box.children[1]); teamGuard(el, r, u);   // Min Sale box sits right under the price (Brandon Dec 3 2026)
       const tc = document.createElement("button"); tc.className = "ghost"; tc.style.cssText = "width:100%;margin-top:6px"; tc.textContent = tc.dataset.label = "Copy for a team member";
