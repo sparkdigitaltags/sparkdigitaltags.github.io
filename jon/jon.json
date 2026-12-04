@@ -10,23 +10,12 @@
    "sent": "12/1/2026",
    "note": "Look for the email from no-reply@koalafi.com called Important Documents from Koalafi, then tap Dealer Form.",
    "after": ""
-  },
-  {
-   "lender": "Koalafi",
-   "doc": "ACH Forms",
-   "stores": [
-    "GAUT Baton Rouge"
-   ],
-   "via": "Koalafi email",
-   "sent": "12/1/2026",
-   "note": "Look for the email from no-reply@koalafi.com called Important Documents from Koalafi, then tap Dealer Form.",
-   "after": ""
   }
  ],
- "sig": "db4129f32d377e1044d3f6b2b6778d101fbf526752d9fa8792ff5b84416475b5",
+ "sig": "edf30a0a5d5ea74083e315d232ec659180a9f3400dc61b2781597653c1c84da6",
  "kdf": {
-  "salt": "0kHb5TUOgQBYUdbIXiyIhQ==",
+  "salt": "qQca8zNo2GgT/xm4gBhzGw==",
   "iter": 200000
  },
- "updated": "12/3/2026 4:06 PM"
+ "updated": "12/4/2026 2:06 PM"
 }
