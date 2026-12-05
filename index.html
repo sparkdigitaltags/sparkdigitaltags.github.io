@@ -1755,7 +1755,9 @@ async function buildTagPdf(u, fmt){
   const fit = (t, f, sz, w, min = 5) => { t = T(t); while (sz > min && f.widthOfTextAtSize(t, sz) > w) sz -= 0.25; return sz; };
   const wrap = (t, f, sz, w) => { const out = []; let line = ""; for (const wd of T(t).split(/\s+/)) { const tryL = line ? line + " " + wd : wd; if (f.widthOfTextAtSize(tryL, sz) > w && line) { out.push(line); line = wd; } else line = tryL; } if (line) out.push(line); return out; };
   const img = async src => { try { const b = await fetch(src).then(r => r.arrayBuffer()); return /^data:image\/png|\.png(\?|$)/i.test(src) ? await doc.embedPng(b) : await doc.embedJpg(b); } catch(e){ return null; } };
-  const logo = await img(L.logo || "/m/lsm_logo.jpg"), psrc = (u.photo && !edInfo(u)) ? (DATA.photos[u.photo] || (/^(data:image|https?:|\/)/.test(u.photo) ? u.photo : "")) : "", photo = psrc ? await img(psrc) : null;   // Dec 3 2026: u.photo can already be the image itself at runtime
+  // Edition units with no edition photo print the team's own photo of the unit when one exists (Brandon Dec 5 2026, option 2)
+  let teamPic = ""; if (edInfo(u) && LOC_API) { try { const r = await api({action:"photos", store:u.store, unit:u.unit}); if (r && r.ok && Array.isArray(r.ids) && r.ids.length) teamPic = "https://lh3.googleusercontent.com/d/" + encodeURIComponent(r.ids[0]) + "=w1600"; } catch(e){} }
+  const logo = await img(L.logo || "/m/lsm_logo.jpg"), psrc = teamPic || ((u.photo && !edInfo(u)) ? (DATA.photos[u.photo] || (/^(data:image|https?:|\/)/.test(u.photo) ? u.photo : "")) : ""), photo = psrc ? await img(psrc) : null;   // Dec 3 2026: u.photo can already be the image itself at runtime
   const qrDraw = (pg, text, x, y, s) => { const q = qrcode(0, "M"); q.addData(text); q.make(); const c = q.getModuleCount(), m = s / c;
     for (let r = 0; r < c; r++) for (let k = 0; k < c; k++) if (q.isDark(r, k)) pg.drawRectangle({x: x + k * m, y: y + s - (r + 1) * m, width: m + 0.05, height: m + 0.05, color: INK}); };
   const sl = slug(u.store), go = l => `https://sparkdigitaltags.github.io/go/?l=${l}&s=${sl}&t=u${u.unit}&u=${u.unit}`, dtUrl = SHARE_BASE + "#" + u.id;
@@ -1793,7 +1795,7 @@ async function buildTagPdf(u, fmt){
     const px0 = x0 + qw + 12, pw = x1 - px0;
     pg.drawRectangle({x: px0, y: hy0, width: pw, height: hh2, borderColor: LIGHT, borderWidth: 1.5});
     if (photo) { const bw = pw - 20, bh = hh2 - 34, s = Math.min(bw / photo.width, bh / photo.height); pg.drawImage(photo, {x: px0 + 10 + (bw - photo.width * s) / 2, y: hy0 + 24 + (bh - photo.height * s) / 2, width: photo.width * s, height: photo.height * s}); }
-    const cap = photo ? `${u.brand} photo of the ${u.name}. Unit on display may vary.` : (edInfo(u) ? edInfo(u).label + ". Edition photo coming." : "Photo coming");
+    const cap = photo ? (teamPic ? "Photo of this unit, taken in store by our team." : `${u.brand} photo of the ${u.name}. Unit on display may vary.`) : (edInfo(u) ? edInfo(u).label + ". Edition photo coming." : "Photo coming");
     pg.drawText(T(cap), {x: px0 + pw / 2 - H.widthOfTextAtSize(T(cap), fit(cap, H, 7, pw - 16)) / 2, y: hy0 + 9, size: fit(cap, H, 7, pw - 16), font: H, color: GREY});
     if (u.fire) { pg.drawRectangle({x: px0 + pw - 132, y: hy1 - 46, width: 120, height: 32, borderColor: hex("#D92940"), borderWidth: 2.4}); pg.drawText("FIRE SALE!", {x: px0 + pw - 122, y: hy1 - 38, size: 18, font: B, color: hex("#D92940")}); }
     // payment and price
@@ -1904,7 +1906,7 @@ async function buildTagPdf(u, fmt){
     const px0 = x0 + fw + 6, pw = x1 - px0, phh = by1 - by0;
     pg.drawRectangle({x: px0, y: by0, width: pw, height: phh, borderColor: LIGHT, borderWidth: 1});
     if (photo) { const bw = pw - 8, bh = phh - 16, s = Math.min(bw / photo.width, bh / photo.height); pg.drawImage(photo, {x: px0 + 4 + (bw - photo.width * s) / 2, y: by0 + 12 + (bh - photo.height * s) / 2, width: photo.width * s, height: photo.height * s}); }
-    const cap = photo ? "Unit on display may vary." : (edInfo(u) ? edInfo(u).label + ". Edition photo coming." : "Photo coming"); pg.drawText(cap, {x: px0 + pw / 2 - H.widthOfTextAtSize(cap, 5) / 2, y: by0 + 4, size: 5, font: H, color: GREY});
+    const cap = photo ? (teamPic ? "Photo of this unit, taken in store." : "Unit on display may vary.") : (edInfo(u) ? edInfo(u).label + ". Edition photo coming." : "Photo coming"); pg.drawText(cap, {x: px0 + pw / 2 - H.widthOfTextAtSize(cap, 5) / 2, y: by0 + 4, size: 5, font: H, color: GREY});
     if (u.fire) { const fx = px0 + pw - 72, fyy = by1 - 22; pg.drawRectangle({x: fx, y: fyy, width: 68, height: 18, color: WHITE, borderColor: hex("#D92940"), borderWidth: 1.6}); pg.drawText("FIRE SALE!", {x: fx + 34 - B.widthOfTextAtSize("FIRE SALE!", 10.5) / 2, y: fyy + 5, size: 10.5, font: B, color: hex("#D92940")}); }
     pg.drawRectangle({x: X0, y: YB, width: X1 - X0, height: YT - YB, borderColor: MAIN, borderWidth: 3.5});
   };
@@ -2180,7 +2182,7 @@ function galInit(u){
   if (!PHOTO_UP_ON || !LOC_API) return;
   const load = async () => { try { const me = getCode() && (isAll() || getPin(u.store)) ? {pin:getPin(u.store) || "", code:getCode()} : {};
       const r = await api(Object.assign({action:"photos", store:u.store, unit:u.unit}, me));
-      if (r.ok && Array.isArray(r.ids)) { canDel = !!r.del; mine = Array.isArray(r.mine) ? r.mine : []; pics.splice(u.photo ? 1 : 0); r.ids.forEach(id => pics.push({id, src:"https://lh3.googleusercontent.com/d/" + encodeURIComponent(id) + "=w1000", note:"Photo of this unit, taken in store by our team."})); if (i >= pics.length) i = 0; draw(); }
+      if (r.ok && Array.isArray(r.ids)) { canDel = !!r.del; mine = Array.isArray(r.mine) ? r.mine : []; pics.splice(u.photo ? 1 : 0); r.ids.forEach(id => pics.push({id, src:"https://lh3.googleusercontent.com/d/" + encodeURIComponent(id) + "=w1000", note:"Photo of this unit, taken in store by our team."})); if (i >= pics.length) i = 0; if (edInfo(u) && u.photo && pics.length > 1) i = 1; draw(); }
     } catch(e){} };
   load();
   const signed = !!(getCode() && (isAll() || getPin(u.store)));
