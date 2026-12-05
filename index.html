@@ -75,6 +75,7 @@ li::marker{color:var(--gold-deep)}
 .lookup{display:grid;gap:10px}
 .lookup input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
 .ulist{display:grid;gap:6px}
+.ulist li.rechd{list-style:none;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:6px 4px 0}
 .ulist a{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;background:var(--card)}
 .ulist a span:last-child{font-family:var(--mono);color:var(--muted);white-space:nowrap}
 .ulist a span:first-child{min-width:0}
@@ -2541,6 +2542,14 @@ function finderHtml(k, ph){
     <label class="copy copyall" style="display:block;text-align:center;cursor:pointer;margin:0">Upload serial photo<input type="file" accept="image/*" id="${k}u" hidden></label></div>
     <div class="lmsg" id="${k}m"></div><ul class="ulist" id="${k}r" hidden></ul><p class="ucount" id="${k}n"></p></div>`;
 }
+/* Recent searches (Brandon Dec 5 2026): the last 4 serial searches on this phone, each with the unit it opened, shown in a
+   "Recent searches" drop down when the search box is empty or tapped, so the team can get back to a DT fast. Kept only on this device. */
+const RECENT_KEY = "spark_recent_sn";
+function recentGet(){ try { return (JSON.parse(ls.get(RECENT_KEY) || "[]") || []).filter(r => r && r.id && DATA.units.some(u => u.id === r.id)).slice(0, 4); } catch(e){ return []; } }
+function recentAdd(q, href){ const id = String(href || "").replace(/^#/, "").split("@")[0]; if (!id || !DATA.units.some(u => u.id === id)) return;
+  const r = recentGet().filter(x => x.id !== id); r.unshift({q: String(q || "").trim().slice(0, 30), id, t: Date.now()}); ls.set(RECENT_KEY, JSON.stringify(r.slice(0, 4))); }
+function recentHtml(st){ const r = recentGet(); if (!r.length) return "";
+  return `<li class="rechd">Recent searches</li>` + r.map(x => { const u = DATA.units.find(v => v.id === x.id); return u ? urow(u, st).replace(/<li([^>]*)>/, `<li$1 data-recent="1" title="You searched ${esc(x.q)}">`) : ""; }).join(""); }
 /* Nov 20 2026 (Brandon): every unit search counts toward the Side Quest (store page finder, top search bar, Enter key or tap). */
 function findDone(qv, st){ if (!getCode()) return; const a = chatAuth() || {}, st0 = st || myStore() || a.store || (STORES.find(x => getPin(x)) || "Keller");
   track("find", {store:st0, pin:getPin(st0) || a.pin || "", code:getCode(), d:"sn " + String(qv || "").trim().slice(-4)});
@@ -2550,13 +2559,14 @@ function wireFinder(k, st, base, pool, tall){
   const q = document.getElementById(k + "q"), R = document.getElementById(k + "r"), N = document.getElementById(k + "n"), M = document.getElementById(k + "m");
   if (tall) R.classList.add("tall");
   const paint = () => { const t = q.value.trim();
-    if (!t) { const b = typeof base === "function" ? base() : base; R.hidden = !(b && b.length); R.innerHTML = (b || []).map(u => urow(u, st)).join(""); N.textContent = b && b.length ? (b.label || "") : ""; return; }
+    if (!t) { const b = typeof base === "function" ? base() : base, rh = recentHtml(st); R.hidden = !((b && b.length) || rh); R.innerHTML = rh + (rh && b && b.length ? `<li class="rechd">${esc(b.label || "Units")}</li>` : "") + (b || []).map(u => urow(u, st)).join(""); N.textContent = b && b.length && !rh ? (b.label || "") : ""; return; }
     const hit = unitSearch(t, st, typeof pool === "function" ? pool() : pool), tn = t.replace(/[^A-Za-z0-9]/g, "");
     R.hidden = false; R.innerHTML = hit.slice(0, 400).map(u => urow(u, st)).join("") || `<li class="none">No unit matches. Check the last 4 of the serial, or try a photo of the serial plate.</li>`;
     const ex = tn.length >= 4 ? hit.filter(u => snN(u).endsWith(tn.toLowerCase())) : [];
     N.textContent = ex.length === 1 ? "Serial match. Tap it to open the digital tag." : hit.length ? hit.length + " found" + (hit.length > 5 ? ", scroll for more" : "") : ""; };
-  R.addEventListener("click", e => { const a = e.target.closest("a"); if (a && q.value.trim()) findDone(q.value, st); });
-  q.oninput = paint; q.onkeydown = e => { if (e.key === "Enter") { const a = R.querySelector("a"); if (a && q.value.trim()) { findDone(q.value, st); location.hash = a.getAttribute("href").slice(1); } } };
+  R.addEventListener("click", e => { const a = e.target.closest("a"); if (a && q.value.trim()) { findDone(q.value, st); recentAdd(q.value, a.getAttribute("href")); } });
+  q.oninput = paint; q.onfocus = () => { if (!q.value.trim()) paint(); };
+  q.onkeydown = e => { if (e.key === "Enter") { const a = R.querySelector("li:not(.rechd):not([data-recent]) a") || R.querySelector("a"); if (a && q.value.trim()) { findDone(q.value, st); recentAdd(q.value, a.getAttribute("href")); location.hash = a.getAttribute("href").slice(1); } } };
   [k + "c", k + "u"].forEach(id => document.getElementById(id).onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) serialScan(f, st || "", M, R); });
   paint(); return paint;
 }
@@ -3923,10 +3933,13 @@ function topFind(){
   b.innerHTML = `<input type="search" inputmode="search" autocomplete="off" placeholder="Search a unit: last 4 of serial, model or brand" aria-label="Search for a unit"><ul class="ulist" hidden></ul>${!FLAGS.topsearch ? `<small class="tfl">Testing: only you see this.</small>` : ""}`;
   document.querySelector("header.brandbar").after(b);
   const q = b.querySelector("input"), R = b.querySelector("ul");
-  q.oninput = () => { const t = q.value.trim(); if (!t) { R.hidden = true; return; } const st = myStore(), hit = unitSearch(t, st);
+  const showRecent = () => { const rh = recentHtml(myStore()); R.hidden = !rh; R.innerHTML = rh; };
+  q.onfocus = () => { if (!q.value.trim()) showRecent(); };
+  q.onblur = () => setTimeout(() => { if (!q.value.trim()) R.hidden = true; }, 200);
+  q.oninput = () => { const t = q.value.trim(); if (!t) { showRecent(); return; } const st = myStore(), hit = unitSearch(t, st);
     R.hidden = false; R.innerHTML = hit.slice(0, 200).map(u => urow(u, st)).join("") || `<li class="none">No unit matches.</li>`; };
-  q.onkeydown = e => { if (e.key === "Enter") { const a = R.querySelector("a"); if (a) { findDone(q.value, myStore()); location.hash = a.getAttribute("href").slice(1); } } };
-  R.addEventListener("click", e => { if (e.target.closest("a")) { if (q.value.trim()) findDone(q.value, myStore()); setTimeout(() => { q.value = ""; R.hidden = true; q.blur(); }, 50); } });
+  q.onkeydown = e => { if (e.key === "Enter") { const a = R.querySelector("a"); if (a && q.value.trim()) { findDone(q.value, myStore()); recentAdd(q.value, a.getAttribute("href")); location.hash = a.getAttribute("href").slice(1); } } };
+  R.addEventListener("click", e => { const a = e.target.closest("a"); if (a) { if (q.value.trim()) { findDone(q.value, myStore()); recentAdd(q.value, a.getAttribute("href")); } setTimeout(() => { q.value = ""; R.hidden = true; q.blur(); }, 50); } });
 }
 window.addEventListener("hashchange", () => setTimeout(topFind, 50));
 
