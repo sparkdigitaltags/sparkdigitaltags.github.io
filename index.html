@@ -4059,10 +4059,11 @@ function discStart(box, u){
   };
   paint();
 }
+const CMP_OFF = true;   // Brandon Dec 5 2026: "More Power or Too Much Power?" off on every DT for now. Set false to bring it back.
 function discTag(u){
   const c = document.getElementById("cmpsec"), q = document.getElementById("quizsec");
   let sw = false; try { sw = swipeTiers(u); } catch(e){ console.error(e); }
-  if (c) { const h = feat("compare") && !sw && !(LIKE_CUST_OFF && custView()) ? compareHtml(u) : ""; c.innerHTML = h; c.hidden = !h; foldSec(c, "cmp", "More Power or Too Much Power?"); }
+  if (c) { const h = !CMP_OFF && feat("compare") && !sw && !(LIKE_CUST_OFF && custView()) ? compareHtml(u) : ""; c.innerHTML = h; c.hidden = !h; foldSec(c, "cmp", "More Power or Too Much Power?"); }
   if (q) { q.hidden = true; q.innerHTML = ""; }
   quizOverlay(u);
 }
