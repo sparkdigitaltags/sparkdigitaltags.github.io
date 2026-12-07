@@ -1772,8 +1772,8 @@ async function buildTagPdf(u, fmt){
   const wasTxt = was && num(was) > sale ? "The Was or MSRP price shown is the manufacturer's suggested retail price for this model. It is not this store's former selling price, and the unit may not have sold at MSRP in this area. Savings shown are off MSRP. " : "";
   const tail = "Warranty provided by the manufacturer; see dealer for complete terms. Price and availability subject to change. " + (u.fire ? "Fire Sale pricing applies to this unit only while supplies last. " : "") + store + ".";
   const txt = lease ? leaseTxt + "Financing through Sheffield Financial and Terrace Finance is subject to each lender's own approval, terms and minimum amount financed. " + wasTxt + tail
-    : `Payment example. ${$(pmt)}/mo for ${n} months at ${u.apr}% APR on ${now} with $0 down: ${n - 1} payments of ${$(pmt)} and a final payment of ${$(last)}. Total of payments ${$(total)}. Before sales tax. Subject to credit approval by Sheffield Financial. ` +
-      `Financing disclosure. ${u.apr}% APR for ${n} months (expires ${u.promo_end}) is offered by Sheffield Financial, a division of Truist Bank, Member FDIC, to qualified buyers on approved credit. Not all buyers will qualify, and other rates and terms may apply based on credit. The payment shown is an example based on the price of ${now} with no down payment and does not include sales tax or the $150 origination fee, which will increase the payment. ` + leaseTxt + "Financing through Terrace Finance is subject to its own approval and terms. " + wasTxt + tail;
+    : `Payment example. ${$(pmt)}/mo for ${n} months at ${u.apr}% Annual Percentage Rate on ${now} with $0 down: ${n - 1} payments of ${$(pmt)} and a final payment of ${$(last)}. Total of payments ${$(total)}. Before sales tax. Subject to credit approval by Sheffield Financial. ` +
+      `Financing disclosure. ${u.apr}% Annual Percentage Rate for ${n} months (expires ${u.promo_end}) is offered by Sheffield Financial, a division of Truist Bank, Member FDIC, to qualified buyers on approved credit. Not all buyers will qualify, and other rates and terms may apply based on credit. The payment shown is an example based on the price of ${now} with no down payment and does not include sales tax or the $150 origination fee, which will increase the payment. ` + leaseTxt + "Financing through Terrace Finance is subject to its own approval and terms. " + wasTxt + tail;
   const face = pg => {
     const W = 612, X0 = 22, X1 = 590, YB = 22, YT = 770, x0 = 36, x1 = 576, wd = x1 - x0;
     const hh = 40, ht = YT - 4;
@@ -1811,7 +1811,7 @@ async function buildTagPdf(u, fmt){
       pg.drawText("$0 DOWN", {x: x0 + 12, y: ry1 - 20, size: 13, font: B, color: WHITE});
       const ps = $(pmt); let fs = 50; while (B.widthOfTextAtSize(ps, fs) + B.widthOfTextAtSize("/mo", fs * 0.42) + 6 > pw1 - 24) fs -= 1;
       pg.drawText(ps, {x: x0 + 12, y: ry0 + 28, size: fs, font: B, color: GOLD}); pg.drawText("/mo", {x: x0 + 16 + B.widthOfTextAtSize(ps, fs), y: ry0 + 28, size: fs * 0.42, font: B, color: GOLD});
-      const t = `for ${n} months at ${u.apr}% APR, expires ${u.promo_end}`; pg.drawText(T(t), {x: x0 + 12, y: ry0 + 9, size: fit(t, B, 9.5, pw1 - 24), font: B, color: PINK});
+      const t = `for ${n} months at ${u.apr}% Annual Percentage Rate, expires ${u.promo_end}`; pg.drawText(T(t), {x: x0 + 12, y: ry0 + 9, size: fit(t, B, 9.5, pw1 - 24), font: B, color: PINK});
     }
     const bx0 = x0 + pw1 + 12, bw2 = x1 - bx0, lx = bx0 + 12, rx = x1 - 12;
     pg.drawRectangle({x: bx0, y: ry0, width: bw2, height: rh, color: INK});
@@ -1823,7 +1823,7 @@ async function buildTagPdf(u, fmt){
       pg.drawText("YOU", {x: lx, y: ry0 + 22, size: 10, font: B, color: GOLD}); pg.drawText("SAVE", {x: lx, y: ry0 + 10, size: 10, font: B, color: GOLD});
       const sv = save || $(num(was) - sale), ss = fit(sv, B, 30, rx - lx - 50); pg.drawText(T(sv), {x: rx - B.widthOfTextAtSize(T(sv), ss), y: ry0 + 10, size: ss, font: B, color: GOLD});
     } else {
-      pg.drawText(u.fire ? "FIRE SALE PRICE" : "PRICE", {x: lx, y: ry1 - 20, size: 11, font: B, color: PINK});
+      pg.drawText("PRICE", {x: lx, y: ry1 - 20, size: 11, font: B, color: PINK});
       const ss = fit(now, B, 34, bw2 - 24); pg.drawText(T(now), {x: rx - B.widthOfTextAtSize(T(now), ss), y: ry0 + 16, size: ss, font: B, color: WHITE});
     }
     // warranty, features, specs
@@ -1835,11 +1835,11 @@ async function buildTagPdf(u, fmt){
       items.slice(0, 4).forEach((t, j) => { const yy = fy - 16 - j * 11.5; pg.drawCircle({x: xx + 2.5, y: yy + 2.8, size: 1.5, color: MAIN}); pg.drawText(T(t), {x: xx + 8, y: yy, size: fit(t, H, 8.5, cw - 10), font: H, color: INK}); });
     });
     // lender band
-    const lb = 54, lby = fy - 16 - 4 * 11.5 - 8 - lb; pg.drawRectangle({x: x0, y: lby, width: wd, height: lb, color: INK});
+    const LBAND = false, lb = LBAND ? 54 : 0, lby = fy - 16 - 4 * 11.5 - 8 - lb; if (LBAND) pg.drawRectangle({x: x0, y: lby, width: wd, height: lb, color: INK});   // Dec 2 2026 rule: no bottom lender QR codes on printed tags
     const P = [["sh", "#A11829", "GOOD CREDIT", lease ? "FINANCING" : (apr === 0 ? "0% APR" : `${u.apr}% APR`), lease ? "OPTIONS" : "FINANCING", "Sheffield Financial"],
                ["te", "#1F2A5A", "FAIR CREDIT", "MORE WAYS", "TO PAY", "Mower Finance"], ["ko", "#111111", "ALL CREDIT", "LEASE TO OWN", "NOT A LOAN", "Build credit"]];
     const colw = (wd - 8) / 3, s = 40;
-    P.forEach(([l, c, tier, t1, t2, sb], k) => { const xx = x0 + 4 + k * colw, yb = lby + 4;
+    (LBAND ? P : []).forEach(([l, c, tier, t1, t2, sb], k) => { const xx = x0 + 4 + k * colw, yb = lby + 4;
       pg.drawRectangle({x: xx, y: yb, width: colw - 4, height: lb - 8, color: hex(c), borderColor: WHITE, borderWidth: 0.8});
       pg.drawRectangle({x: xx + 3, y: yb + 3, width: s, height: s, color: WHITE}); qrDraw(pg, go(l), xx + 5, yb + 5, s - 4);
       const tx = xx + s + 9, tw = colw - s - 18;
@@ -1876,7 +1876,7 @@ async function buildTagPdf(u, fmt){
       pg.drawText("$0 DOWN", {x: x0 + 8, y: ry1 - 15, size: 9.5, font: B, color: WHITE});
       const ps = $(pmt); let fs = 36; while (fs > 10 && B.widthOfTextAtSize(ps, fs) + B.widthOfTextAtSize("/mo", fs * 0.42) + 4 > pw1 - 16) fs -= 0.5;
       pg.drawText(ps, {x: x0 + 8, y: ry0 + 25, size: fs, font: B, color: GOLD}); pg.drawText("/mo", {x: x0 + 11 + B.widthOfTextAtSize(ps, fs), y: ry0 + 25, size: fs * 0.42, font: B, color: GOLD});
-      const t = `for ${n} months at ${u.apr}% APR, expires ${u.promo_end}`; pg.drawText(T(t), {x: x0 + 8, y: ry0 + 9, size: fit(t, B, 6.5, pw1 - 16), font: B, color: PINK});
+      const t = `for ${n} months at ${u.apr}% Annual Percentage Rate, expires ${u.promo_end}`; pg.drawText(T(t), {x: x0 + 8, y: ry0 + 9, size: fit(t, B, 6.5, pw1 - 16), font: B, color: PINK});
     }
     const qx = x1 - qb; pg.drawRectangle({x: qx, y: ry0, width: qb, height: qb, color: GOLD});
     pg.drawRectangle({x: qx + 11, y: ry0 + 17, width: 74, height: 74, color: WHITE}); qrDraw(pg, dtUrl, qx + 13, ry0 + 19, 70);
@@ -1892,7 +1892,7 @@ async function buildTagPdf(u, fmt){
       const sv = save || $(num(was) - sale), ss = fit(sv, B, 20, wd / 2 - 40); pg.drawText(T(sv), {x: rx - B.widthOfTextAtSize(T(sv), ss), y: py0 + 8, size: ss, font: B, color: GOLD});
       pg.drawText("YOU SAVE", {x: rx - B.widthOfTextAtSize("YOU SAVE", 7), y: py1 - 12, size: 7, font: B, color: GOLD});
     } else {
-      pg.drawText(u.fire ? "FIRE SALE PRICE" : "PRICE", {x: lx, y: py1 - 13, size: 7.5, font: B, color: PINK});
+      pg.drawText("PRICE", {x: lx, y: py1 - 13, size: 7.5, font: B, color: PINK});
       const ss = fit(now, B, 24, wd - 110); pg.drawText(T(now), {x: rx - B.widthOfTextAtSize(T(now), ss), y: py0 + 9, size: ss, font: B, color: WHITE});
     }
     // warranty
@@ -1917,11 +1917,11 @@ async function buildTagPdf(u, fmt){
     const hy = head(pg, X0, x1, YT - 3);
     const nm = T(`${u.brand} ${u.name}  Unit ${u.unit}`); pg.drawText(nm, {x: x0, y: hy - 13, size: fit(nm, B, 8, wd), font: B, color: INK});
     // lender band, same three lenders and links as the full page tag
-    const lb = 46, lby = hy - 20 - lb; pg.drawRectangle({x: x0, y: lby, width: wd, height: lb, color: INK});
+    const LBAND = false, lb = LBAND ? 46 : 0, lby = hy - 20 - lb; if (LBAND) pg.drawRectangle({x: x0, y: lby, width: wd, height: lb, color: INK});   // Dec 2 2026 rule: no bottom lender QR codes on printed tags
     const P = [["sh", "#A11829", "GOOD CREDIT", lease ? "FINANCING" : (apr === 0 ? "0% APR" : `${u.apr}% APR`), lease ? "OPTIONS" : "FINANCING", "Sheffield Financial"],
                ["te", "#1F2A5A", "FAIR CREDIT", "MORE WAYS", "TO PAY", "Mower Finance"], ["ko", "#111111", "ALL CREDIT", "LEASE TO OWN", "NOT A LOAN", "Build credit"]];
     const colw = (wd - 6) / 3, s = 34;
-    P.forEach(([l, c, tier, t1, t2, sb], k) => { const xx = x0 + 3 + k * colw, yb = lby + 3;
+    (LBAND ? P : []).forEach(([l, c, tier, t1, t2, sb], k) => { const xx = x0 + 3 + k * colw, yb = lby + 3;
       pg.drawRectangle({x: xx, y: yb, width: colw - 3, height: lb - 6, color: hex(c), borderColor: WHITE, borderWidth: 0.6});
       pg.drawRectangle({x: xx + 3, y: yb + 3, width: s, height: s, color: WHITE}); qrDraw(pg, go(l), xx + 5, yb + 5, s - 4);
       const tx = xx + s + 6, tw = colw - s - 12;
@@ -1940,7 +1940,7 @@ async function buildTagPdf(u, fmt){
 
 /* Dec 3 2026 (Brandon): Full page or Snub toggle on any price tag. Starts on Denton 84215 (Scag Tiger Cat II for Erik);
    set FMT_ALL true once Brandon approves it across Spark. Choice is saved per unit on this phone. */
-var FMT_ALL = false, FMT_UNITS = ["denton-84215-1e65bd"];
+var FMT_ALL = true, FMT_UNITS = ["denton-84215-1e65bd"];
 function fmtOn(u){ return !!u && (FMT_ALL || FMT_UNITS.includes(u.id)); }
 function fmtNative(u){ return TB[u.id] && !TB[u.id].f ? "snub" : "full"; }
 function fmtGet(u){ const v = ls.get("sparkfmt:" + u.id); return v === "snub" || v === "full" ? v : fmtNative(u); }
