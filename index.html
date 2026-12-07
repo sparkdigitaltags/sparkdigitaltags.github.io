@@ -366,13 +366,14 @@ body.lsm .tshint{color:#555}
 .dqsheet{position:relative;width:100%;max-width:520px;max-height:86vh;overflow:auto;background:#fff;color:#121212;border-radius:20px 20px 0 0;padding:18px 16px 22px;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,1,.3,1);box-sizing:border-box}
 .dqov.in .dqsheet{transform:translateY(0)}
 .dqx{position:absolute;top:8px;right:10px;border:0;background:#eee;width:34px;height:34px;border-radius:50%;font-size:22px;line-height:1;cursor:pointer;color:#121212}
-.topfind{margin:8px 0 0;position:relative}
+.topfind{margin:8px 0 0;position:relative;z-index:10000}/* Brandon Dec 7 2026: search results sit above the View as bar */
 .topfind input{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;border:2px solid var(--gold,#F5B400);font-size:16px;background:#fff;color:#121212}
 .topfind .ulist[hidden]{display:none}.topfind .ulist{position:absolute;left:0;right:0;z-index:50;margin-top:4px;background:#1b1b1b;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .tfl{display:block;font-size:11px;color:#BDBBB2;margin-top:3px}
 .save.savebig{display:block;width:100%}.save.savebig b{display:block;line-height:1.02;margin-top:2px}
 body.lsm .lend.koalafi,body.lsm .lend.lto{background:#121212;border-color:#121212}
-.viewas{display:table;margin:8px 0 0 auto;z-index:9995;background:#1F2A5A;color:#fff;border-radius:22px;padding:6px 12px;font:700 13px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.3)}.viewas.on{background:#C8102E}.viewas select{margin-left:6px;font:700 13px system-ui;border-radius:12px;padding:3px 6px}
+.viewas{display:table;margin:8px 0 0 auto;z-index:9995;background:#1F2A5A;color:#fff;border-radius:22px;padding:6px 12px;font:700 13px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.3)}.viewas.on{background:#C8102E}
+.viewas label+label{margin-left:10px}.viewas{max-width:100%}.viewas label{display:inline-block;white-space:nowrap}.viewas select{margin-left:6px;font:700 13px system-ui;border-radius:12px;padding:3px 6px}
 /* ATS lender card options (Brandon Nov 18 2026): Sheffield green, Terrace yellow, Koalafi black. Four looks to pick from. */
 body.ats .lend.sheffield,body.ats .lend.terrace,body.ats .lend.koalafi,body.ats .lend.lto,body.ats .lend.dcf{transition:none}
 body.ats.lo1 .lend.sheffield{background:#068B25;border-color:#068B25}
@@ -2744,10 +2745,10 @@ function sherpaMark(step){ if (tourMode()) { const d = tmDone(); d[step] = d[ste
   const a = chatAuth(); if (!a) return; if (SHERPA) SHERPA.done[step] = SHERPA.done[step] || new Date().toISOString(); api({action:"sherpamark", store:a.store, pin:a.pin, code:getCode(), step}).catch(() => {}); }
 const climbDone = S => CLIMB.filter(c => S && S.done[c[0]]).length;
 /* Brandon Nov 16 2026: Side Quests come 3 at a time. Finish a round and the next one opens. */
-const SQ_LIVE = false, SQ_N = 3;   // Brandon Dec 2 2026: Side Quests off for now, needs more work
+const SQ_LIVE = false, SQ_N = 3, SQ_PARKED = true;   // Brandon Dec 7 2026: Side Quests parked on every view, admin included   // Brandon Dec 2 2026: Side Quests off for now, needs more work
 function sqRound(S){ const i = CLIMB.findIndex(c => !S.done[c[0]]); if (i < 0) return {list:CLIMB, r:0, done:true}; const st = Math.floor(i / SQ_N) * SQ_N; return {list:CLIMB.slice(st, st + SQ_N), r:st / SQ_N, done:false}; }
 function climbCard(S){
-  if (!S) return "";
+  if (!S || SQ_PARKED) return "";
   const R = sqRound(S), L = R.list, n = L.filter(c => S.done[c[0]]).length, next = L.find(c => !S.done[c[0]]), all = L.length, rounds = Math.ceil(CLIMB.length / SQ_N);
   const pep = R.done ? "All done. You're a pro on the digital tags." : n === 0 ? "Start with one. Each takes about 2 minutes." : n < all - 1 ? "Nice start. Keep it rolling." : "One more and the next round opens.";
   const head = R.done ? `${CLIMB.length} of ${CLIMB.length}` : `${n} of ${all}`, rnd = R.done || rounds < 2 ? "" : ` <span class="climbr">Round ${R.r + 1} of ${rounds}</span>`;
@@ -2772,6 +2773,7 @@ async function sherpaGreet(){
     return sherpaModal(`Welcome to Spark Digital Tags, ${S.first || "team"}!`, `This app is your guide to the digital tags. Take the 1 minute tour to see how a digital tag works for you and your customers. The tour is always here when you come back to any tag: just tap <b>Take the tour</b>.`, [["Take the tour", () => tourStart()], ["Later", null]]); }
   if (ls.get(key) === slot) return; ls.set(key, slot);
   const R = sqRound(S), n = R.list.filter(c => S.done[c[0]]).length, next = R.list.find(c => !S.done[c[0]]), hi = now.getHours() < 12 ? "Good morning" : "Good afternoon";
+  if (SQ_PARKED) return;
   if (next) return sherpaModal(`${hi}, ${S.first}. Next up: ${next[1]}`, `${esc(next[2])}<br><br>You've done ${n} of ${R.list.length} Side Quests this round. ${n === R.list.length - 1 ? "One more and the next round opens!" : n ? "Keep it rolling." : "It takes about 2 minutes."}`, [["Show me how", () => sherpaShow(next[0])], ["Not now", null]]);
   if (feat("training") && !S.done.tour) return sherpaModal(`${hi}, ${S.first}. All 5 done!`, `All ${CLIMB.length} motions are done. Want the quick tour as a refresher?`, [["Take the tour", () => tourStart()], ["Not now", null]]);
 }
@@ -3067,8 +3069,10 @@ function viewAsBar(){
   document.getElementById("viewas")?.remove(); if (!realAdm()) return;
   const v = viewAs(), opts = [["", "Me (admin)"], ["justin", "Justin (CSO, approves posts)"], ["josh", "Josh (DM TX)"], ...TL_ROLES.map(r => [r[0], r[1].replace(/s$/, "").replace("Division Manager", "Division Manager")])];
   const d = document.createElement("div"); d.id = "viewas"; d.className = "viewas" + (v ? " on" : "");
-  d.innerHTML = `<label>View as<select>${opts.map(o => `<option value="${o[0]}"${o[0] === v ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select></label>`;
-  d.querySelector("select").onchange = e => { const x = e.target.value; if (x) ls.set("sparkviewas", x); else ls.del("sparkviewas"); if (x === "josh") location.hash = "dm"; location.reload(); };
+  const vs = viewStore();
+  d.innerHTML = `<label>View as<select class="vasel">${opts.map(o => `<option value="${o[0]}"${o[0] === v ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select></label> <label>Store<select class="vssel"><option value="">All stores</option>${[...STORES].sort().map(x => `<option value="${esc(x)}"${x === vs ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`;
+  d.querySelector(".vasel").onchange = e => { const x = e.target.value; if (x) ls.set("sparkviewas", x); else ls.del("sparkviewas"); if (x === "josh") location.hash = "dm"; location.reload(); };
+  d.querySelector(".vssel").onchange = e => { const x = e.target.value; if (x) ls.set("sparkviewstore", x); else ls.del("sparkviewstore"); location.hash = x ? "inventory/" + slug(x) : "inventory"; setTimeout(() => { try { topFind(); viewAsBar(); } catch(err){} }, 80); };
   const hb = document.querySelector(".brandbar"); if (hb) hb.after(d); else document.body.prepend(d);
 }
 window.addEventListener("load", viewAsBar); window.addEventListener("hashchange", () => setTimeout(viewAsBar, 50));
@@ -3867,7 +3871,9 @@ function allLendBtn(u){
 /* It's HERE!: the oldest unit of a model in Texas, at the viewer's own store, shows It's HERE! in place of the store code. */
 let _OTX = null; const oldestMap = () => _OTX || (_OTX = oldestTX());
 const isOldestTX = u => !!u.fire && TX_STORES.includes(u.store) && (oldestMap()[snorm(u.model) + (isUsed(u) ? "|used" : "")] || {}).id === u.id;
-const myStore = () => STORES.find(x => getPin(x)) || "";
+/* View by store (Brandon Dec 7 2026): admins pick a store in the View as bar; search and HERE badges follow it. */
+const viewStore = () => (typeof realAdm === "function" && realAdm() && STORES.includes(ls.get("sparkviewstore"))) ? ls.get("sparkviewstore") : "";
+const myStore = () => viewStore() || STORES.find(x => getPin(x)) || "";
 const HERE = `<span class="ux here">It's HERE!</span>`;
 function urow(u, st){ const h = urow0(u, st), me = st || myStore();
   return feat("mm2") && me && u.store === me && isOldestTX(u) ? h.replace(/<span class="ux">[^<]*<\/span>/, "").replace("</a></li>", HERE + "</a></li>") : h; }
@@ -3936,7 +3942,7 @@ function topFind(){
   const showRecent = () => { const rh = recentHtml(myStore()); R.hidden = !rh; R.innerHTML = rh; };
   q.onfocus = () => { if (!q.value.trim()) showRecent(); };
   q.onblur = () => setTimeout(() => { if (!q.value.trim()) R.hidden = true; }, 200);
-  q.oninput = () => { const t = q.value.trim(); if (!t) { showRecent(); return; } const st = myStore(), hit = unitSearch(t, st);
+  q.oninput = () => { const t = q.value.trim(); if (!t) { showRecent(); return; } const st = myStore(), vs = viewStore(), hit = unitSearch(t, st, vs ? DATA.units.filter(u => u.store === vs) : undefined);
     R.hidden = false; R.innerHTML = hit.slice(0, 200).map(u => urow(u, st)).join("") || `<li class="none">No unit matches.</li>`; };
   q.onkeydown = e => { if (e.key === "Enter") { const a = R.querySelector("a"); if (a && q.value.trim()) { findDone(q.value, myStore()); recentAdd(q.value, a.getAttribute("href")); location.hash = a.getAttribute("href").slice(1); } } };
   R.addEventListener("click", e => { const a = e.target.closest("a"); if (a) { if (q.value.trim()) { findDone(q.value, myStore()); recentAdd(q.value, a.getAttribute("href")); } setTimeout(() => { q.value = ""; R.hidden = true; q.blur(); }, 50); } });
@@ -4211,6 +4217,7 @@ async function serialScan(file, st, msg, res){
 }
 /* Home screen app (Nov 14 2026): each store page installs as its own app with the logo shown on the digital tags. */
 function setManifest(st){
+  if (typeof realAdm === "function" && realAdm()) { const mfa = document.getElementById("mf"); if (mfa) mfa.setAttribute("href", "/m/admin.webmanifest"); const ta = document.getElementById("amt"); if (ta) ta.setAttribute("content", "Spark Admin"); return; }   // Brandon Dec 7 2026: the admin's app is never named for one store
   const sl = st ? slug(st) : "spark", mf = document.getElementById("mf"), href = "/m/" + sl + ".webmanifest";
   if (mf && mf.getAttribute("href") !== href) mf.setAttribute("href", href);
   const t = document.getElementById("amt"); if (t) t.setAttribute("content", st ? (st.length <= 7 ? st + " Tags" : st) : "Spark Tags");
@@ -4668,7 +4675,7 @@ const SB_ROWS = [
   ["cheat", "Cheat Codes talk track", "Selling talk track on the tag", "-T-BGD-A", "@unit"],
   ["store", "Store page", "Find any unit, Bounties, oldest in TX", "-TIBGD-A", "#store/denton"],
   ["tags", "Tags to print", "ISRs only now", "--I----A", "#tags/denton"],
-  ["sidequests", "Side Quests", "Off for everyone for now", "-------A", "#store/denton"],
+  ["sidequests", "Side Quests", "Parked for everyone, admin included (Dec 7 2026)", "--------", "#store/denton"],
   ["today", "Today screen", "What to do today, in order", "-TIBGD-A", "#today"],
   ["approve", "Approvals inbox", "Price requests, posts", "---BG-JA", "#approve"],
   ["lenders", "Spark Lenders", "Lender links and promos", "CTIBGDJA", "#lenders"],
