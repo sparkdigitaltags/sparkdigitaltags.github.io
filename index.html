@@ -3488,7 +3488,8 @@ function adminTodo(){
   if (!isAdm()) { box.innerHTML = ""; return; }   // Brandon Dec 7 2026: his to do list is only for him (not other all store leaders, not View as)
   let done = {}; try { done = JSON.parse(ls.get("sparktodo") || "{}"); } catch(e){}
   const groups = [...new Set(TODO.map(t => t[0]))];
-  box.innerHTML = `<h2 id="todoh">To do <small>${TODO.filter(t => !done[t[1]]).length} open</small></h2><div class="admcard todo">${groups.map(g => `<div class="tdg">${esc(g)}</div>${TODO.filter(t => t[0] === g).map(t => `<label class="tdi ${done[t[1]] ? "done" : ""}"><input type="checkbox" data-td="${esc(t[1])}" ${done[t[1]] ? "checked" : ""}> ${esc(t[1])}</label>`).join("")}`).join("")}</div>`;
+  box.innerHTML = admFold("todo", `✅ To do <small class="admmut" id="todoh">${TODO.filter(t => !done[t[1]]).length} open</small>`, `<div class="todo">${groups.map(g => `<div class="tdg">${esc(g)}</div>${TODO.filter(t => t[0] === g).map(t => `<label class="tdi ${done[t[1]] ? "done" : ""}"><input type="checkbox" data-td="${esc(t[1])}" ${done[t[1]] ? "checked" : ""}> ${esc(t[1])}</label>`).join("")}`).join("")}</div>`);
+  admFoldWire(box);
   box.querySelectorAll("[data-td]").forEach(c => c.onchange = () => { done[c.dataset.td] = c.checked; ls.set("sparktodo", JSON.stringify(done)); adminTodo(); });
   const wireJ = () => box.querySelectorAll("[data-ja]").forEach(c => c.onchange = () => { let J = {}; try { J = JSON.parse(ls.get("sparkjask") || "{}"); } catch(e){}
     if (c.checked) J[c.dataset.ja] = new Date().toISOString().slice(0, 10); else delete J[c.dataset.ja]; ls.set("sparkjask", JSON.stringify(J));
@@ -4270,6 +4271,13 @@ let ADM_MAP = "";
 /* Dashboard sections (Brandon Dec 7 2026): Fire Sale units to sell, Fire Sale units sold, Who's using the DTs, in that order.
    Each one starts collapsed and opens with a tap. All three follow the store filters at the top (brand, state, location). */
 let ADM_OPEN = {};
+function admFoldWire(root){
+  const h = decodeURIComponent(location.hash);   // links like #admin@todo or #admin@admdash open their section
+  if (/@todo/i.test(h)) ADM_OPEN.todo = true; if (/@admdash/i.test(h)) ADM_OPEN.act = true;
+  root.querySelectorAll("details[data-fold]").forEach(d => { if (ADM_OPEN[d.dataset.fold]) d.open = true;
+    const lazy = () => { const f = d.querySelector("iframe[data-src]"); if (d.open && f && !f.src) f.src = f.dataset.src; };   // the activity page loads only when opened
+    lazy(); d.ontoggle = () => { ADM_OPEN[d.dataset.fold] = d.open; lazy(); }; });
+}
 const admFold = (k, title, body) => `<details class="kid admfold" data-fold="${k}"${ADM_OPEN[k] ? " open" : ""}><summary class="kidh">${title}</summary>${body}</details>`;
 function admStores(){
   if (!/^admin/i.test(decodeURIComponent(location.hash.slice(1)))) return null;
@@ -4333,12 +4341,12 @@ function adminHome(){
       <select data-k="fire" aria-label="Fire Sale"><option value="">Fire Sale and regular</option><option value="fire" ${ADM.fire === "fire" ? "selected" : ""}>Fire Sale only</option><option value="reg" ${ADM.fire === "reg" ? "selected" : ""}>Regular only</option></select>
       ${Object.values(ADM).some(Boolean) ? `<button class="admclear" id="admx">Clear</button>` : ""}</div>
     <div class="admnums big"><span><b>${units.length}</b> units</span><span><b>${units.filter(u => u.fire).length}</b> Fire Sale</span><span><b>${new Set(units.map(u => u.store)).size}</b> locations</span><span><b>${new Set(units.map(u => u.m)).size}</b> manufacturers</span></div>
-    <h2 id="admdash">Activity dashboard <small class="admmut"><a href="/dash/" target="_blank" rel="noopener">open full screen</a></small></h2><iframe class="admdash" src="/dash/?embed=1" title="Activity dashboard" loading="lazy"></iframe>
+    <div id="admdash">${admFold("act", `📊 Spark DT Activity <small class="admmut"><a href="/dash/" target="_blank" rel="noopener">open full screen</a></small>`, `<iframe class="admdash" data-src="/dash/?embed=1" title="Spark DT Activity"></iframe>`)}</div>
     <h2>Locations</h2><div class="admgrid">${cards || `<p class="admmut">No locations match.</p>`}</div>
     <h2>Units ${units.length > 150 ? `<small class="admmut">(first 150 of ${units.length}, narrow the filters)</small>` : ""}</h2><ul class="admlist">${list || `<li class="admmut">No units match.</li>`}</ul>
     <p class="admmut" style="margin:18px 0;color:#bbb">Add this page to your home screen for the Spark Admin app. Signed in with all store access. <a href="#" id="admout">Sign out</a></p></div>`;
   fsuSellCard(units); kidCard(); fsuSoldCard("admfsu", admStores());
-  app.querySelectorAll("details[data-fold]").forEach(d => d.ontoggle = () => { ADM_OPEN[d.dataset.fold] = d.open; });
+  admFoldWire(app);
   app.querySelectorAll("select[data-k]").forEach(el => el.onchange = () => { ADM[el.dataset.k] = el.value; if (el.dataset.k === "dba" || el.dataset.k === "state") ADM.loc = ""; adminHome(); });
   const qi = document.getElementById("admq"); let t; qi.oninput = () => { clearTimeout(t); t = setTimeout(() => { ADM.q = qi.value; adminHome(); const n = document.getElementById("admq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300); };
   const x = document.getElementById("admx"); if (x) x.onclick = () => { ADM = {q:"", dba:"", state:"", loc:"", mfg:"", fire:""}; adminHome(); };
