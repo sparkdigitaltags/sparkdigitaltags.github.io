@@ -7,15 +7,15 @@
     "GAUT Gonzales"
    ],
    "via": "Koalafi email",
-   "sent": "12/1/2026",
-   "note": "Look for the email from no-reply@koalafi.com called Important Documents from Koalafi, then tap Dealer Form.",
-   "after": ""
+   "sent": "12/6/2026",
+   "note": "New ACH Authorization from no-reply@koalafi.com (12/6). Needs the Koalafi dealer login to sign; Brandon is sending it.",
+   "after": "Koalafi turns on funding to the store bank account."
   }
  ],
- "sig": "edf30a0a5d5ea74083e315d232ec659180a9f3400dc61b2781597653c1c84da6",
+ "sig": "b45dfbb072f874c2f4965921626267c086d72fcf6c7fa3801b7df3606964a3e0",
  "kdf": {
-  "salt": "qQca8zNo2GgT/xm4gBhzGw==",
+  "salt": "1ie39s0EdeKmRKkVusi80w==",
   "iter": 200000
  },
- "updated": "12/4/2026 2:06 PM"
+ "updated": "12/7/2026 7:07 AM"
 }
