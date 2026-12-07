@@ -1249,14 +1249,14 @@ async function briefPage(){
   const open = TODO.filter(t => !done[t[1]]);
   app.innerHTML = `<article class="card"><div class="sect brief"><h2>Brandon's Brief</h2>
     <p class="fine" style="margin-top:0">${esc(new Date().toLocaleDateString("en-US", {weekday:"long", month:"long", day:"numeric"}))}</p>
-    <div class="admlinks" style="margin:6px 0 12px"><a href="#team">Team activity ›</a> &nbsp; <a href="#admin@todo">To do ›</a> &nbsp; <a href="#admin@admdash">Rollout dashboard ›</a> &nbsp; <a href="#lab">Lab ›</a> &nbsp; <a href="https://claude.ai/project/01a13fdf-676d-76e7-b4b1-f13fc730830c" target="_blank" rel="noopener">Price Tag project ›</a></div>
+    <div class="admlinks" style="margin:6px 0 12px"><a href="#team">Team activity ›</a> &nbsp; ${isAdm() ? `<a href="#admin@todo">To do ›</a> &nbsp; ` : ""}<a href="#admin@admdash">Rollout dashboard ›</a> &nbsp; <a href="#lab">Lab ›</a> &nbsp; <a href="https://claude.ai/project/01a13fdf-676d-76e7-b4b1-f13fc730830c" target="_blank" rel="noopener">Price Tag project ›</a></div>
     <h3>1. Justin's asks <small class="ux">mission critical</small></h3>
     <a class="tdrow hot" href="#lenders"><b>Lowest monthly payment promos</b><span>Main lender checklist on Spark Lenders</span></a>
     <div class="jchips" style="margin:6px 0 12px">${jl.map(([l, n]) => `<span class="jchip${n === locs.length ? " on" : ""}">${esc(l)} ${n}/${locs.length}</span>`).join("")}</div>
     <h3>2. What I need from you <small class="ux">${BRIEF_WAIT.length}</small></h3>
     <ul class="tmfeed">${BRIEF_WAIT.map(([k, t]) => `<li><b>${esc(k)}:</b> ${esc(t)}</li>`).join("")}</ul>
-    <h3>3. Open to do items <small class="ux">${open.length}</small></h3>
-    <ul class="tmfeed">${open.map(t => `<li><b>${esc(t[0])}:</b> ${esc(t[1])}</li>`).join("") || "<li>All done.</li>"}</ul>
+    ${isAdm() ? `<h3>3. Open to do items <small class="ux">${open.length}</small></h3>
+    <ul class="tmfeed">${open.map(t => `<li><b>${esc(t[0])}:</b> ${esc(t[1])}</li>`).join("") || "<li>All done.</li>"}</ul>` : ""}
     <h3>4. Requests from the team</h3><div id="brreq" class="fine">Loading...</div>
     <h3>Edition photos needed <small class="ux">${DATA.units.filter(edInfo).length}</small></h3>
     <p class="fine" style="margin-top:0">Special edition units showing a standard photo. Printed tags leave the photo off until the edition photo is added.</p>
@@ -3072,7 +3072,7 @@ function viewAsBar(){
   const vs = viewStore();
   d.innerHTML = `<label>View as<select class="vasel">${opts.map(o => `<option value="${o[0]}"${o[0] === v ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select></label> <label>Store<select class="vssel"><option value="">All stores</option>${[...STORES].sort().map(x => `<option value="${esc(x)}"${x === vs ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`;
   d.querySelector(".vasel").onchange = e => { const x = e.target.value; if (x) ls.set("sparkviewas", x); else ls.del("sparkviewas"); if (x === "josh") location.hash = "dm"; location.reload(); };
-  d.querySelector(".vssel").onchange = e => { const x = e.target.value; if (x) ls.set("sparkviewstore", x); else ls.del("sparkviewstore"); location.hash = x ? "inventory/" + slug(x) : "inventory"; setTimeout(() => { try { topFind(); viewAsBar(); } catch(err){} }, 80); };
+  d.querySelector(".vssel").onchange = e => { const x = e.target.value; if (x) ls.set("sparkviewstore", x); else ls.del("sparkviewstore"); if (/^admin/i.test(location.hash.slice(1))) { adminHome(); viewAsBar(); return; } location.hash = x ? "inventory/" + slug(x) : "inventory"; setTimeout(() => { try { topFind(); viewAsBar(); } catch(err){} }, 80); };
   const hb = document.querySelector(".brandbar"); if (hb) hb.after(d); else document.body.prepend(d);
 }
 window.addEventListener("load", viewAsBar); window.addEventListener("hashchange", () => setTimeout(viewAsBar, 50));
@@ -3471,6 +3471,7 @@ function jaskHtml(){
 function adminTodo(){
   try { kidCard(); } catch(e){}
   const box = document.getElementById("todo"); if (!box) return;
+  if (!isAdm()) { box.innerHTML = ""; return; }   // Brandon Dec 7 2026: his to do list is only for him (not other all store leaders, not View as)
   let done = {}; try { done = JSON.parse(ls.get("sparktodo") || "{}"); } catch(e){}
   const groups = [...new Set(TODO.map(t => t[0]))];
   box.innerHTML = `<h2 id="todoh">To do <small>${TODO.filter(t => !done[t[1]]).length} open</small></h2><div class="admcard todo">${groups.map(g => `<div class="tdg">${esc(g)}</div>${TODO.filter(t => t[0] === g).map(t => `<label class="tdi ${done[t[1]] ? "done" : ""}"><input type="checkbox" data-td="${esc(t[1])}" ${done[t[1]] ? "checked" : ""}> ${esc(t[1])}</label>`).join("")}`).join("")}</div>`;
@@ -4251,6 +4252,27 @@ const mfg = b => { const k = String(b || "").toLowerCase(); return k === "stihl"
 let ADM = {q:"", dba:"", state:"", loc:"", mfg:"", fire:""};
 /* Store diagrams on Spark Admin (Brandon Nov 18 2026): one location's diagram at a time. Tap Show map on a location card. */
 let ADM_MAP = "";
+/* Dashboard sections (Brandon Dec 7 2026): Fire Sale units to sell, Fire Sale units sold, Who's using the DTs, in that order.
+   Each one starts collapsed and opens with a tap. All three follow the store filters at the top (brand, state, location). */
+let ADM_OPEN = {};
+const admFold = (k, title, body) => `<details class="kid admfold" data-fold="${k}"${ADM_OPEN[k] ? " open" : ""}><summary class="kidh">${title}</summary>${body}</details>`;
+function admStores(){
+  if (!/^admin/i.test(decodeURIComponent(location.hash.slice(1)))) return null;
+  const vs = typeof viewStore === "function" ? viewStore() : "";
+  if (!ADM.dba && !ADM.state && !ADM.loc) return vs ? [vs] : null;
+  return Object.keys(LOC_INFO).filter(st => (!vs || st === vs) && (!ADM.dba || LOC_INFO[st].dba === ADM.dba) && (!ADM.state || LOC_INFO[st].state === ADM.state) && (!ADM.loc || st === ADM.loc));
+}
+function fsuSellCard(units){
+  const box = document.getElementById("admsell"); if (!box) return;
+  const S = admStores(), F = units.filter(u => u.fire && (!S || S.includes(u.store))).sort(byAge), where = ADM.loc || (S && S.length === 1 ? S[0] : "") || ADM.dba || ADM.state || "all stores";
+  const sum = document.querySelector('details[data-fold="fsusell"] summary'); if (sum) sum.innerHTML = `🔥 Fire Sale units to sell today <small class="admmut">${F.length} at ${esc(where)}</small>`;
+  const row = u => `<tr><td><a href="#${esc(u.id)}">${esc(mfg(u.brand) + " " + u.name)}</a><small> Unit ${esc(u.unit)}</small></td><td>${esc(u.store)}</td><td><b>${FIRE_AGE[u.id] || ""}</b></td><td>${esc(u.now || "")}</td></tr>`;
+  const show = n => { box.innerHTML = F.length ? `<p class="admmut" style="margin:0 0 8px">Oldest first. Move these first today. Price is the Fire Sale price on the tag.</p>
+      <table class="fsutab"><tr><th>Unit</th><th>Location</th><th>Days</th><th>Price</th></tr>${F.slice(0, n).map(row).join("")}</table>
+      ${F.length > n ? `<button type="button" class="admclear" id="sellmore" style="margin-top:8px">Show all ${F.length}</button>` : ""}` : `<p class="admmut">No Fire Sale units at ${esc(where)}.</p>`;
+    const b = document.getElementById("sellmore"); if (b) b.onclick = () => show(F.length); };
+  show(25);
+}
 function adminHome(){
   document.title = "Spark Admin";
   const app = document.getElementById("app") || document.body;
@@ -4278,7 +4300,7 @@ function adminHome(){
       ${live ? `<div class="admnums"><span><b>${mine.length}</b> units</span><span><b>${mine.filter(u => u.fire).length}</b> Fire Sale</span></div><a class="admbtn" href="#store/${slug(st)}">Open store page</a>${tbCount(st) ? `<a class="admbtn" href="#tags/${slug(st)}" style="margin-left:6px">Tags to print (${tbCount(st)})</a>` : ""}` : `<div class="admmut" style="margin-top:8px">${["Mowers Inc","Taylor"].includes(i.dba) ? "Paused (team side frozen; lender QR codes still work)" : "Not on digital tags yet"}</div>`}</div>`; }).join("");
   const list = units.slice(0, 150).map(u => `<li><a href="#${esc(u.id)}">${u.fire ? `<span class="admfire">Fire Sale</span> ` : ""}${esc(u.m + " " + u.name)}</a><small>${esc(u.store)}, unit ${esc(u.unit)}${u.serial ? ", SN " + esc(String(u.serial).slice(-4)) : ""}</small></li>`).join("");
   app.innerHTML = `${ADMIN_CSS}<div class="adm"><div class="admh"><img src="/m/icon-192.png" alt=""><div><b>Spark Admin</b><small>${all.length} units across ${STORES.length} live locations</small></div></div>
-    <button id="admInvite" type="button" style="display:block;width:100%;max-width:420px;margin:10px 0 4px;border:0;border-radius:14px;padding:15px;font:700 17px system-ui,sans-serif;background:#e8590c;color:#fff;cursor:pointer">+ Invite a new user</button><div class="admlinks"><a href="#brief"><b>Brandon's Brief ›</b></a> &nbsp; <a href="#team">Team activity ›</a> &nbsp; <a href="#admin@admdash">Activity dashboard ›</a> &nbsp; <a href="#tags/denton">Tags to print ›</a> &nbsp; <a href="#lenders">Spark Lenders ›</a> &nbsp; <a href="#inventory">Inventory ›</a>${isAdm() ? ` &nbsp; <a href="#lab">Lab ›</a> &nbsp; <a href="#mapoff">MAP off list ›</a>` : ""}${chatOn() ? ` &nbsp; <a href="#chat">Team chat ›</a>` : ""}</div><section id="admkid" class="kid"><p class="admmut">Loading who is using the DTs...</p></section><section id="admfsu" class="kid"><p class="admmut">Loading Fire Sale sales...</p></section><div id="todo"></div><div id="blk"></div>
+    <button id="admInvite" type="button" style="display:block;width:100%;max-width:420px;margin:10px 0 4px;border:0;border-radius:14px;padding:15px;font:700 17px system-ui,sans-serif;background:#e8590c;color:#fff;cursor:pointer">+ Invite a new user</button><div class="admlinks"><a href="#brief"><b>Brandon's Brief ›</b></a> &nbsp; <a href="#team">Team activity ›</a> &nbsp; <a href="#admin@admdash">Activity dashboard ›</a> &nbsp; <a href="#tags/denton">Tags to print ›</a> &nbsp; <a href="#lenders">Spark Lenders ›</a> &nbsp; <a href="#inventory">Inventory ›</a>${isAdm() ? ` &nbsp; <a href="#lab">Lab ›</a> &nbsp; <a href="#mapoff">MAP off list ›</a>` : ""}${chatOn() ? ` &nbsp; <a href="#chat">Team chat ›</a>` : ""}</div>${admFold("fsusell", "🔥 Fire Sale units to sell today", `<section id="admsell"></section>`)}${admFold("fsusold", "💰 Fire Sale units sold", `<section id="admfsu"><p class="admmut">Loading Fire Sale sales...</p></section>`)}${admFold("kid", "🙋 Who's using the DTs", `<section id="admkid"><p class="admmut">Loading who is using the DTs...</p></section>`)}<div id="todo"></div><div id="blk"></div>
     <input id="admq" type="search" placeholder="Search brand, model, unit or serial" value="${esc(ADM.q)}">
     <div class="admf">${opts("dba", Object.values(LOC_INFO).map(i => i.dba), "All brands (DBA)")}${opts("state", Object.values(LOC_INFO).map(i => i.state), "All states")}
       ${opts("loc", Object.keys(LOC_INFO).filter(st => (!ADM.dba || LOC_INFO[st].dba === ADM.dba) && (!ADM.state || LOC_INFO[st].state === ADM.state)), "All locations")}
@@ -4290,7 +4312,8 @@ function adminHome(){
     <h2>Locations</h2><div class="admgrid">${cards || `<p class="admmut">No locations match.</p>`}</div>
     <h2>Units ${units.length > 150 ? `<small class="admmut">(first 150 of ${units.length}, narrow the filters)</small>` : ""}</h2><ul class="admlist">${list || `<li class="admmut">No units match.</li>`}</ul>
     <p class="admmut" style="margin:18px 0;color:#bbb">Add this page to your home screen for the Spark Admin app. Signed in with all store access. <a href="#" id="admout">Sign out</a></p></div>`;
-  kidCard(); fsuSoldCard("admfsu", null);
+  fsuSellCard(units); kidCard(); fsuSoldCard("admfsu", admStores());
+  app.querySelectorAll("details[data-fold]").forEach(d => d.ontoggle = () => { ADM_OPEN[d.dataset.fold] = d.open; });
   app.querySelectorAll("select[data-k]").forEach(el => el.onchange = () => { ADM[el.dataset.k] = el.value; if (el.dataset.k === "dba" || el.dataset.k === "state") ADM.loc = ""; adminHome(); });
   const qi = document.getElementById("admq"); let t; qi.oninput = () => { clearTimeout(t); t = setTimeout(() => { ADM.q = qi.value; adminHome(); const n = document.getElementById("admq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300); };
   const x = document.getElementById("admx"); if (x) x.onclick = () => { ADM = {q:"", dba:"", state:"", loc:"", mfg:"", fire:""}; adminHome(); };
@@ -4351,7 +4374,7 @@ async function kidCard(){
   if (!r) { try { const a = chatAuth(); r = await api({action:"activity", store:a.store, pin:a.pin, code:getCode(), days:14}); KID_CACHE = {at:Date.now(), r}; } catch(e){} }
   if (!document.getElementById("admkid")) return;
   if (!r || !r.ok) { box.innerHTML = `<p class="admmut">Could not load who is using the DTs. Pull down to try again.</p>`; return; }
-  const dvs = typeof dmView === "function" && dmView(); const rows = r.rows.filter(x => (!dvs || dvs.stores.includes(x[2])) && x[3] && !/^Feature /.test(String(x[4] || "")) && !["test", "beta", "dwell"].includes(x[1]) && !/^TEST/i.test(String(x[5] || "")) && !/^(Built|Requested|Denied|Approved)/.test(x[3]));
+  const dvs = typeof dmView === "function" && dmView(), afs = admStores(); const rows = r.rows.filter(x => (!dvs || dvs.stores.includes(x[2])) && (!afs || afs.includes(x[2])) && x[3] && !/^Feature /.test(String(x[4] || "")) && !["test", "beta", "dwell"].includes(x[1]) && !/^TEST/i.test(String(x[5] || "")) && !/^(Built|Requested|Denied|Approved)/.test(x[3]));
   const dk = t => new Date(t).toDateString(), days = [];
   for (let i = 13; i >= 0; i--) days.push(new Date(Date.now() - i * 86400000));
   const visit = {}; rows.forEach(x => { visit[x[3] + "|" + new Date(x[0]).toDateString() + "|" + new Date(x[0]).getHours()] = x; });
@@ -4426,6 +4449,7 @@ const ADMIN_CSS = `<style>.kid{background:#fff;color:#1d1d1f;border-radius:16px;
 .admgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.admcard{color:#1d1d1f;background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
 .admrow{display:flex;justify-content:space-between}.admbtn{display:block;margin-top:10px;text-align:center;background:#121212;color:#fff;border-radius:10px;padding:8px;text-decoration:none;font-weight:700;font-size:14px}
 .admlist{list-style:none;padding:0;margin:0;background:#fff;border-radius:12px}.admlist li{padding:10px 14px;border-bottom:1px solid #eee}.admlist a{color:#1d1d1f;font-weight:600;text-decoration:none;display:block}.admlist small{color:#666}
+.admfold>summary{cursor:pointer;list-style:none;margin:0}.admfold>summary::-webkit-details-marker{display:none}.admfold>summary:before{content:"▸ ";color:#C8102E}.admfold[open]>summary:before{content:"▾ "}.admfold[open]>summary{margin-bottom:8px}.admfold small{font-size:13px;font-weight:600}
 .admfire{background:#C8102E;color:#fff;font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px}
 </style>`;
 /* Brandon Nov 19 2026: a button on every DT page that goes straight to his Spark Admin dashboard. Admins only. */
