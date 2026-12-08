@@ -43,11 +43,28 @@ main{padding:12px 12px 40px;max-width:640px;margin:0 auto}
 .help{margin-top:10px;font-size:15px;display:none;background:#22252c;border-radius:12px;padding:14px}
 .help ol{margin:8px 0 0;padding-left:22px}.help li{margin:6px 0}
 .k{display:inline-block;background:#3a3e47;border-radius:6px;padding:0 7px;font-weight:700}
+.tabs{display:flex;gap:6px;max-width:640px;margin:8px auto 0}
+.tab{flex:1;border:1px solid #3a3e47;background:#22252c;color:#e5e7eb;border-radius:10px;padding:8px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.tab.on{background:#fff;color:#16181d;border-color:#fff}
+.fchips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.fc{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+.fc.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.hero{background:#16181d;color:#fff;border-radius:14px;padding:16px 14px;margin-bottom:12px}
+.hero .n{font-size:44px;font-weight:800;line-height:1}.hero .t{font-size:14px;color:#c7cad1;margin-top:4px}
+.frow{min-height:0;padding:8px 14px;display:block}.frow[data-fd],.frow[data-fl]{cursor:pointer}.fsel{background:#fff1e8}
+.fl{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.fend{font-size:13px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.fbar{position:relative;height:10px;background:#eceef1;border-radius:99px;overflow:hidden;margin-top:5px}
+.fbar i{position:absolute;left:0;top:0;bottom:0;background:#9aa3b2;border-radius:99px}.fbar.solo i{background:var(--brand)}
+.fbar b{position:absolute;left:0;top:0;bottom:0;background:var(--brand);border-radius:99px}
+.flegend{display:flex;gap:14px;font-size:12px;color:var(--mute);padding:0 14px 6px}
+.flegend i{display:inline-block;width:10px;height:10px;border-radius:2px;background:#9aa3b2;margin-right:5px;vertical-align:-1px}.flegend i.f2{background:var(--brand)}
+.kv .l{font-size:12px;color:var(--mute)}.kv .v{font-size:15px}
 .unl{padding:14px}.unl .r{display:flex;gap:8px;margin-top:10px}.unl input{flex:1;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px}.unl button{border:0;border-radius:10px;background:#16181d;color:#fff;font-weight:700;padding:0 16px;min-height:44px;font-family:inherit}.err{color:var(--bad);font-weight:700;margin-top:6px;font-size:14px}
 </style>
 </head>
 <body>
-<header><div class="top"><img src="/m/sll-192.png" alt=""><h1>Spark Lender Status<small id="sub">Lender launch by store</small></h1><span class="who">Signed in as<b>Justin</b></span></div><div class="stores" id="stores"></div></header>
+<header><div class="top"><img src="/m/sll-192.png" alt=""><h1>Spark Lender Status<small id="sub">Lender launch by store</small></h1><span class="who">Signed in as<b>Justin</b></span></div><div class="stores" id="stores"></div><div class="tabs" id="tabs"><button class="tab on" data-tab="lenders">Lenders</button><button class="tab" data-tab="finance">Finance</button></div></header>
 <main>
 <div class="inst" id="inst"><b>Put this on your home screen</b><p id="imsg">One tap and it opens like an app, no sign in.</p><button class="btn" id="go">Install app</button><div class="help" id="help"></div></div>
 <div id="main"><div class="card"><div class="empty">Loading...</div></div></div>
@@ -64,6 +81,56 @@ const RANK={live:0,sub:0,work:0,stuck:0,none:1,na:2};
 const KS="sll_justin_k",CS="sll_justin_store";
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 let RAW=null,D=null,cur="",msg="";
+const FS="sll_justin_f";let tab="lenders",FRAW=null,FD=null,FCODE="",fmsg="",fb="",fd=null,fm="fin",fl=null;
+try{const m=location.hash.match(/f=([A-Za-z0-9]+)/);if(m){FCODE=m[1];localStorage.setItem(FS,FCODE);const k=location.hash.match(/k=([A-Za-z0-9]+)/);history.replaceState(null,"",location.pathname+(k?"#k="+k[1]:""));if(!k)tab="finance"}else FCODE=localStorage.getItem(FS)||""}catch(e){}
+async function dec(raw,code){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(raw.kdf.salt),iterations:raw.kdf.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const b=b64(raw.data);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},key,b.slice(12))));}
+const fM=v=>{const a=Math.abs(v);return (v<0?"-":"")+"$"+(a>=1e6?(a/1e6).toFixed(2)+"M":a>=1e3?Math.round(a/1e3)+"K":Math.round(a))};
+const fX=v=>"$"+Math.round(v).toLocaleString("en-US");
+const fP=(t,f)=>t>0?(f/t*100).toFixed(1)+"%":"n/a";
+function finBar(label,v,max,v2,end,attr,sel){const w=max>0?Math.max(1,v/max*100):0,w2=max>0&&v2?v2/max*100:0;return `<div class="row frow${sel?" fsel":""}" ${attr}><div class="fl"><span class="lname">${esc(label)}</span><span class="fend">${esc(end)}</span></div><div class="fbar${v2==null?" solo":""}"><i style="width:${w}%"></i>${v2!=null?`<b style="width:${w2}%"></b>`:""}</div></div>`}
+function finLocked(){
+  document.getElementById("main").innerHTML=`<form class="card unl" id="funl"><b>Enter your Finance code</b><div class="note">Brandon sent it to you. You only do this once on this device.</div><div class="r"><input id="fc" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Finance code" aria-label="Finance code"><button>Open</button></div><div class="err">${esc(fmsg)}</div></form>`;
+  document.getElementById("funl").onsubmit=async e=>{e.preventDefault();const c=document.getElementById("fc").value.trim();if(!c)return;
+    try{await openFin(c);try{localStorage.setItem(FS,c)}catch(x){}FCODE=c;fmsg="";render()}catch(x){fmsg="That code did not work. Check the text from Brandon.";finLocked()}};
+}
+async function openFin(c){if(!FRAW)FRAW=await (await fetch("fin.json?t="+Date.now(),{cache:"no-store"})).json();FD=await dec(FRAW,c)}
+function renderFin(){
+  document.getElementById("stores").style.display="none";
+  document.getElementById("sub").textContent="Finance sales, 2026 year to date";
+  if(!FD){
+    if(FCODE){document.getElementById("main").innerHTML='<div class="card"><div class="empty">Loading...</div></div>';openFin(FCODE).then(render).catch(()=>{FCODE="";try{localStorage.removeItem(FS)}catch(x){}finLocked()});return}
+    finLocked();return}
+  const ds=FD.d.filter(r=>!fb||r[0]===fb).sort((a,b)=>b[3]-a[3]);let T=0,F=0;ds.forEach(r=>{T+=r[3];F+=r[4]});
+  const cur2=ds.find(r=>r[1]===fd)||ds[0];
+  let h=`<div class="fchips">`+[["","All Spark"],["LSM","LSM"],["LOTP","LOTP"],["ATS","ATS"],["MINC","MINC"],["Taylor","Taylor"]].map(b=>`<button class="fc${fb===b[0]?" on":""}" data-fb="${b[0]}">${b[1]}</button>`).join("")+`</div>`;
+  h+=`<div class="hero"><div class="n">${fP(T,F)}</div><div class="t">Finance penetration, ${esc(fb||"All Spark")}. ${fM(F)} financed of ${fM(T)} in sales across ${ds.length} stores.</div></div>`;
+  h+=`<div class="note" style="margin:0 2px 12px">Dates differ by brand: LSM and LOTP through 12/4/2026, ATS and Taylor through 10/9/2026, MINC through 6/30/2026. Penetration is financed sales divided by total sales.</div>`;
+  const mx=ds.length?ds[0][3]:0;
+  h+=`<div class="card"><h2>Stores ranked by sales</h2><div class="flegend"><span><i></i>Total sales</span><span><i class="f2"></i>Financed</span></div>`+ds.map(r=>finBar((fb?"":r[0]+" ")+r[1],r[3],mx,r[4],fM(r[3])+"  "+fP(r[3],r[4]),`data-fd="${esc(r[1])}"`,cur2&&r[1]===cur2[1])).join("")+`</div>`;
+  if(cur2){
+    h+=`<div class="card" id="finStore"><h2>${esc(cur2[0]+" "+cur2[1])}</h2>`;
+    [["Total sales",fX(cur2[3])],["Financed",fX(cur2[4])],["Penetration",fP(cur2[3],cur2[4])],["Check average",cur2[5]==null?"n/a":"$"+cur2[5].toFixed(2)],["Data through",cur2[2]]].forEach(p=>{h+=`<div class="row kv"><div class="grow"><div class="l">${p[0]}</div><div class="v">${esc(p[1])}</div></div></div>`});
+    if(cur2[6])h+=`<div class="rule note">${esc(cur2[6])}.</div>`;
+    h+=`<div class="fchips" style="padding:10px 14px 4px;margin:0"><button class="fc${fm==="fin"?" on":""}" data-fm="fin">Financed: lenders</button><button class="fc${fm==="tot"?" on":""}" data-fm="tot">Total: manufacturers</button></div>`;
+    if(fm==="fin"){const ls=FD.l.filter(r=>r[0]===cur2[1]&&r[2]>0).sort((a,b)=>b[2]-a[2]),lm=ls.length?ls[0][2]:0;
+      h+=ls.length?ls.map(r=>finBar(r[1],r[2],lm,null,fM(r[2])+"  "+r[3]+" deals","",false)).join(""):`<div class="rule note">No financed sales for this store in these reports.</div>`}
+    else{const ms=FD.m.filter(r=>r[0]===cur2[1]),mm=ms.length?ms[0][2]:0;
+      h+=ms.length?`<div class="rule note">Top 12. LSM and LOTP group by product line name. ATS and Taylor show the maker code the report prints.</div>`+ms.map(r=>finBar(r[1],r[2],mm,null,fM(r[2]),"",false)).join(""):`<div class="rule note">${cur2[0]==="MINC"?"No manufacturer report for MINC yet.":"No manufacturer data for this store."}</div>`}
+    h+=`</div>`;
+  }
+  const names={};ds.forEach(r=>{names[r[1]]=r[0]});
+  const agg={},cnt={};FD.l.forEach(r=>{if(!(r[0] in names))return;agg[r[1]]=(agg[r[1]]||0)+r[2];cnt[r[1]]=(cnt[r[1]]||0)+r[3]});
+  const lk=Object.keys(agg).filter(k=>agg[k]>0).sort((a,b)=>agg[b]-agg[a]),cl=lk.includes(fl)?fl:lk[0];
+  if(lk.length){const la=agg[lk[0]];
+    h+=`<div class="card"><h2>Lenders ranked by financed sales</h2>`+lk.map(k=>finBar(k,agg[k],la,null,fM(agg[k])+"  "+cnt[k]+" deals",`data-fl="${esc(k)}"`,k===cl)).join("")+`</div>`;
+    const st=FD.l.filter(r=>r[1]===cl&&(r[0] in names)&&r[2]>0).sort((a,b)=>b[2]-a[2]),sm=st.length?st[0][2]:0;
+    h+=`<div class="card" id="finLender"><h2>Stores ranked for ${esc(cl)}</h2>`+st.map(r=>finBar((fb?"":names[r[0]]+" ")+r[0],r[2],sm,null,fM(r[2])+"  "+r[3]+" deals",`data-fd="${esc(r[0])}"`,false)).join("")+`</div>`;
+  }
+  h+=`<div class="foot">From the DMS reports uploaded 12/4/2026. Questions? Call Brandon at <a href="tel:8177347074">817.734.7074</a>.</div>`;
+  document.getElementById("main").innerHTML=h;
+}
 function getCode(){let k="";try{const m=location.hash.match(/k=([A-Za-z0-9]+)/);if(m){k=m[1];localStorage.setItem(KS,k);history.replaceState(null,"",location.pathname)}else k=localStorage.getItem(KS)||""}catch(e){}return k}
 async function unlock(code){
   const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveKey"]);
@@ -77,6 +144,10 @@ function locked(){
     try{await unlock(c);try{localStorage.setItem(KS,c)}catch(x){}msg="";render()}catch(x){msg="That did not match. Use the last 4 digits of your cell.";locked()}};
 }
 function render(){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+  if(tab==="finance"){renderFin();return}
+  document.getElementById("stores").style.display="";
+  if(!D){locked();return}
   const S=D.stores;if(!S.some(s=>s.id===cur)){let c="";try{c=localStorage.getItem(CS)||""}catch(e){}cur=S.some(s=>s.id===c)?c:S[0].id}
   const s=S.find(x=>x.id===cur),st=l=>(s.lenders[l]||["none"])[0];
   document.getElementById("stores").innerHTML=S.map(x=>`<button class="chip${x.id===cur?" on":""}" data-s="${esc(x.id)}">${esc(x.name)}</button>`).join("");
@@ -89,11 +160,15 @@ function render(){
   h+=`<div class="foot">Updated ${esc(RAW.updated||D.asof||"")}. Questions? Call Brandon at <a href="tel:8177347074">817.734.7074</a>.</div>`;
   document.getElementById("main").innerHTML=h;
 }
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;render();scrollTo(0,0)});
+document.getElementById("main").addEventListener("click",e=>{const t=e.target.closest("[data-fb],[data-fd],[data-fm],[data-fl]");if(!t)return;let go=null;
+  if(t.dataset.fb!==undefined){fb=t.dataset.fb;fd=null;fl=null}else if(t.dataset.fd){fd=t.dataset.fd;go="finStore"}else if(t.dataset.fm){fm=t.dataset.fm}else if(t.dataset.fl){fl=t.dataset.fl;go="finLender"}
+  render();if(go){const el=document.getElementById(go);if(el)el.scrollIntoView({block:"start",behavior:"smooth"})}});
 document.getElementById("stores").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;cur=b.dataset.s;try{localStorage.setItem(CS,cur)}catch(x){}render();scrollTo(0,0)});
 const code=getCode();
 fetch(DATA+"?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(async r=>{RAW=r;
   if(code){try{await unlock(code);render();return}catch(e){try{localStorage.removeItem(KS)}catch(x){}}}
-  locked();
+  if(tab==="finance"){render()}else locked();
   addEventListener("hashchange",async()=>{const c=getCode();if(c&&!D){try{await unlock(c);render()}catch(e){}}});
 }).catch(()=>{document.getElementById("main").innerHTML='<div class="card"><div class="empty">Could not load. Pull down to refresh.</div></div>'});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sll-justin/sw.js",{scope:"/sll-justin/"}).catch(()=>{});
