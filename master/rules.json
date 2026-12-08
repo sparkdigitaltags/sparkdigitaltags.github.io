@@ -10,18 +10,59 @@
   "Shindaiwa": "2027 program, Retail column is MAP (Ryan Meadows, TOP Equipment)",
   "Billy Goat": "2026 program, MSRP is MAP",
   "STIHL": "SRP is MAP (whole goods MAP policy; exclusions effective 11/1/2026)",
-  "Stihl": "SRP is MAP (whole goods MAP policy; exclusions effective 11/1/2026)"
+  "Stihl": "SRP is MAP (whole goods MAP policy; exclusions effective 11/1/2026)",
+  "Exmark": "CSP is Exmark's MAP (Ryan Meadows confirmed Dec 8 2026)"
  },
- "map_guide_only": {"Exmark": "Exmark MAP covers parts and accessories only; CSP is a pricing guide, not MAP"},
+ "map_guide_only": {},
  "rules": [
-  {"id": "price", "start": "2026-12-03", "block": true, "text": "The tag shows a price. A unit priced below MAP cannot print until the price is fixed."},
-  {"id": "stock", "start": "2026-12-03", "block": true, "text": "The unit is on the latest daily aging report. A unit that left the report is sold or transferred and never gets a tag."},
-  {"id": "promo", "start": "2026-12-03", "block": true, "text": "A payment promo shown on the tag has not expired."},
-  {"id": "sheffield_min", "start": "2026-11-15", "block": true, "text": "Under $1,500 no Sheffield payment shows."},
-  {"id": "photo", "start": "2026-12-03", "block": true, "text": "The unit has an approved model photo."},
-  {"id": "warranty", "start": "2026-12-03", "block": true, "text": "The warranty line is filled in."},
-  {"id": "map", "start": "2026-12-03", "block": false, "text": "The price is MAP. Brands with no MAP list on file show the manufacturer website price, labeled MAP pending, until the official list arrives."},
-  {"id": "aging_fresh", "start": "2026-12-08", "block": false, "text": "The aging report behind the stock check is no more than 2 days old."}
+  {
+   "id": "price",
+   "start": "2026-12-03",
+   "block": true,
+   "text": "The tag shows a price. A unit priced below MAP cannot print until the price is fixed."
+  },
+  {
+   "id": "stock",
+   "start": "2026-12-03",
+   "block": true,
+   "text": "The unit is on the latest daily aging report. A unit that left the report is sold or transferred and never gets a tag."
+  },
+  {
+   "id": "promo",
+   "start": "2026-12-03",
+   "block": true,
+   "text": "A payment promo shown on the tag has not expired."
+  },
+  {
+   "id": "sheffield_min",
+   "start": "2026-11-15",
+   "block": true,
+   "text": "Under $1,500 no Sheffield payment shows."
+  },
+  {
+   "id": "photo",
+   "start": "2026-12-03",
+   "block": true,
+   "text": "The unit has an approved model photo."
+  },
+  {
+   "id": "warranty",
+   "start": "2026-12-03",
+   "block": true,
+   "text": "The warranty line is filled in."
+  },
+  {
+   "id": "map",
+   "start": "2026-12-03",
+   "block": false,
+   "text": "The price is MAP. Brands with no MAP list on file show the manufacturer website price, labeled MAP pending, until the official list arrives."
+  },
+  {
+   "id": "aging_fresh",
+   "start": "2026-12-08",
+   "block": false,
+   "text": "The aging report behind the stock check is no more than 2 days old."
+  }
  ],
  "open": [
   "State disclosure check: waiting on the disclosure text for each state.",
