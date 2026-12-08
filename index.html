@@ -4331,6 +4331,10 @@ function fsuSellCard(units){
 /* Top 5 SPIFF units to post (Brandon Dec 8 2026). Global view across every door, whatever the store filter says.
    SPIFF counts only on the oldest unit of a model in its state. Brands off MAP (MAP off list) come first, then the biggest SPIFF,
    then the oldest unit. Each row opens an NSDFW post for aguyinfinance. */
+/* NSDFW is Brandon's personal aguyinfinance posting, not a Spark team tool (Brandon Dec 8 2026): show the Top 5 SPIFF post card
+   only to Brandon's own admin sign in, and never inside the Spark team app (/spark/). */
+const nsdfwOk = () => { let top = true; try { top = window.top === window; } catch(e){ top = false; }
+  return top && isAdm() && /^brandon\b/i.test(String(ls.get("sparkfirst") || "").trim()); };
 function top5Card(){
   const box = document.getElementById("admtop5"); if (!box) return;
   const st = x => (LOC_INFO[x.store] || {}).state || "", mk = x => st(x) + "|" + mfg(x.brand) + "|" + String(x.model || "").toUpperCase().trim(), OLD = {};
@@ -4404,7 +4408,7 @@ async function nsdfwImage(u){
   return c;
 }
 async function nsdfwPost(u){
-  if (!u) return; document.getElementById("nsdfwm")?.remove();
+  if (!u || !nsdfwOk()) return; document.getElementById("nsdfwm")?.remove();
   const cap = nsdfwCaption(u), pq = prequalFor(u), m = document.createElement("div"); m.id = "nsdfwm";
   m.style.cssText = "position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);overflow:auto;padding:16px";
   m.innerHTML = `<div style="max-width:520px;margin:0 auto;background:#fff;border-radius:14px;padding:14px;font:15px system-ui">
@@ -4455,7 +4459,7 @@ function adminHome(){
       ${opts("mfg", all.filter(u => pass(u, "mfg")).map(u => u.m), "All manufacturers")}
       <select data-k="fire" aria-label="Fire Sale"><option value="">Fire Sale and regular</option><option value="fire" ${ADM.fire === "fire" ? "selected" : ""}>Fire Sale only</option><option value="reg" ${ADM.fire === "reg" ? "selected" : ""}>Regular only</option></select>
       ${Object.values(ADM).some(Boolean) ? `<button class="admclear" id="admx">Clear</button>` : ""}</div>
-    <div class="admnums big"><span><b>${units.length}</b> units</span><span><b>${units.filter(u => u.fire).length}</b> Fire Sale</span><span><b>${new Set(units.map(u => u.store)).size}</b> locations</span><span><b>${new Set(units.map(u => u.m)).size}</b> manufacturers</span></div></div>${isAdm() ? `<section id="admtop5" class="admcard" style="margin:12px 0"></section>` : ""}${admFold("fsusell", "🔥 Fire Sale units to sell today", `<section id="admsell"></section>`)}${admFold("fsusold", "💰 Fire Sale units sold", `<section id="admfsu"><p class="admmut">Loading Fire Sale sales...</p></section>`)}${admFold("kid", "🙋 Who's using the DTs", `<section id="admkid"><p class="admmut">Loading who is using the DTs...</p></section>`)}<div id="todo"></div><div id="blk"></div>
+    <div class="admnums big"><span><b>${units.length}</b> units</span><span><b>${units.filter(u => u.fire).length}</b> Fire Sale</span><span><b>${new Set(units.map(u => u.store)).size}</b> locations</span><span><b>${new Set(units.map(u => u.m)).size}</b> manufacturers</span></div></div>${nsdfwOk() ? `<section id="admtop5" class="admcard" style="margin:12px 0"></section>` : ""}${admFold("fsusell", "🔥 Fire Sale units to sell today", `<section id="admsell"></section>`)}${admFold("fsusold", "💰 Fire Sale units sold", `<section id="admfsu"><p class="admmut">Loading Fire Sale sales...</p></section>`)}${admFold("kid", "🙋 Who's using the DTs", `<section id="admkid"><p class="admmut">Loading who is using the DTs...</p></section>`)}<div id="todo"></div><div id="blk"></div>
         <div id="admdash">${admFold("act", `📊 Spark DT Activity <small class="admmut"><a href="/dash/" target="_blank" rel="noopener">open full screen</a></small>`, `<iframe class="admdash" data-src="/dash/?embed=1" title="Spark DT Activity"></iframe>`)}</div>
     <h2>Locations</h2><div class="admgrid">${cards || `<p class="admmut">No locations match.</p>`}</div>
     <h2>Units ${units.length > 150 ? `<small class="admmut">(first 150 of ${units.length}, narrow the filters)</small>` : ""}</h2><ul class="admlist">${list || `<li class="admmut">No units match.</li>`}</ul>
