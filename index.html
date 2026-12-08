@@ -4438,11 +4438,11 @@ function nsdfwStamp(g, x, y, h){
   ["N","S","F","W"].forEach((t, i) => { q.fillText(t, cx, fs * 0.36); cx += lw[i] + sp; if (i === 1) jx = cx - sp / 2; });
   let r = nsdfwRng(7); q.globalCompositeOperation = "destination-out"; for (let i = 0; i < w * h / 90; i++){ q.beginPath(); q.arc((r() - .5) * w * 1.1, (r() - .5) * h * 1.1, r() * h * 0.022, 0, 7); q.fill(); }
   const D = document.createElement("canvas"); D.width = D.height = Math.ceil(h * 1.6); const d = D.getContext("2d"); d.translate(D.width / 2, D.height / 2); d.rotate(17 * Math.PI / 180);
-  const DF = fs * 1.2; d.font = `900 ${DF}px "Archivo Black","Arial Black",Arial,sans-serif`; d.textAlign = "center"; d.lineJoin = "round"; d.lineWidth = DF * 0.12; d.strokeStyle = "#111"; d.strokeText("D", 0, DF * 0.36); d.fillStyle = "#F5B400"; d.fillText("D", 0, DF * 0.36);
+  const DF = fs * 1.1; d.font = `900 ${DF}px "Archivo Black","Arial Black",Arial,sans-serif`; d.textAlign = "center"; d.lineJoin = "round"; d.lineWidth = DF * 0.12; d.strokeStyle = "#111"; d.strokeText("D", 0, DF * 0.36); d.fillStyle = "#F5B400"; d.fillText("D", 0, DF * 0.36);
   r = nsdfwRng(31); d.globalCompositeOperation = "destination-out"; for (let i = 0; i < 70; i++){ d.beginPath(); d.arc((r() - .5) * h, (r() - .5) * h, r() * h * 0.016, 0, 7); d.fill(); }
   const bw = w + h * 0.5, bh = h * 1.35;
   g.save(); g.translate(x + bw / 2, y + bh / 2); g.rotate(-7 * Math.PI / 180);
-  g.drawImage(L, -L.width / 2, -L.height / 2); g.drawImage(D, jx - D.width / 2, -fs * 0.06 - D.height / 2); g.restore();
+  g.drawImage(L, -L.width / 2, -L.height / 2); g.drawImage(D, jx - D.width / 2, fs * 0.12 - D.height / 2); g.restore();
   return bw;
 }
 async function nsdfwImage(u, stamp = true){
