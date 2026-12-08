@@ -1962,6 +1962,8 @@ function fmtNative(u){ return TB[u.id] && !TB[u.id].f ? "snub" : "full"; }
 function fmtGet(u){ const v = ls.get("sparkfmt:" + u.id); return v === "snub" || v === "full" ? v : fmtNative(u); }
 async function fmtPdf(bytes, fmt, u){
   if (!window.PDFLib) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  // Dec 8 2026 (Brandon): every full page and Snub tag prints from today's DT data (price, wording, the $150 fee), never an older stored file
+  if (u) { try { return fmt === "snub" ? await fmtPdf(await buildTagPdf(u, "snub"), "snub", null) : await buildTagPdf(u, "full"); } catch(e){} }
   const {PDFDocument, rgb} = PDFLib, src = await PDFDocument.load(bytes), cnt = src.getPageCount(), big = src.getPage(0).getWidth() > 450;
   // a full page tag going to Snub is rebuilt as a real Snub (fine print on the back) so nothing prints too small to read
   if (fmt === "snub" && big && u) { try { return await fmtPdf(await buildTagPdf(u, "snub"), "snub", null); } catch(e){} }
