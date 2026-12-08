@@ -4416,11 +4416,14 @@ function nsdfwCaption(u, P){
   const com = (typeof isCom === "function" && isCom(u)) || money(postPrice(u)) >= 9000;   // pro zero turns that the spec text does not call commercial
   return [ns ? `NSDFW (New Sales in DFW) 🔥 ${u.brand} ${u.name}` : `🔥 ${u.brand} ${u.name}`,
     ns ? (com ? "For crews, contractors and big properties. Commercial grade, ready to work." : "For your yard. Homeowner friendly and ready to take home.") : "",
-    `${pp} plus tax at ${(u.dba || "LSM Outdoor Power")} ${u.store}. This unit only, while it lasts.`,
+    ns ? `${pp} plus tax. In stock in DFW. This unit only, while it lasts.` : `${pp} plus tax at ${(u.dba || "LSM Outdoor Power")} ${u.store}. This unit only, while it lasts.`,
     sm ? `$0 down, ${usd(sm.pmt)}/mo for ${u.term} months at ${rateTxt(u, p)}${u.promo_end ? ", offer ends " + u.promo_end : ""}. Includes the $150 origination fee. Sheffield Financial, on approved credit.` : `Lease to own available. Not a loan, approval not guaranteed.`,
-    pq ? `${pq.label}: ${pq.url}` : "",
-    `See it: ${shareLink(u, ns ? "nsdfw" : "fb")}`,
-    `I work for Spark Dealer Group: ${SPARK_URL}`,
+    // NSDFW posts come from a Page run outside the company (Brandon Dec 8 2026): no store name, no Spark name. The FTC still needs the
+    // poster's tie to the seller disclosed, so the post says it in plain words without naming the company.
+    ns ? `👉 Hold this unit before it's gone: ${shareLink(u, "nsdfw")}` : "",
+    pq ? `${ns ? "✅ " : ""}${pq.label}: ${pq.url}` : "",
+    ns ? `💬 Or message this Page "NSDFW" and I'll get you the details.` : `See it: ${shareLink(u, "fb")}`,
+    ns ? `Ad. I work for the dealer selling this unit.` : `I work for Spark Dealer Group: ${SPARK_URL}`,
     `${ns ? "#NSDFW #NewSalesInDFW " + (com ? "#LawnCareBusiness " : "#YardWork ") : ""}#DFW #${String(u.brand).replace(/[^A-Za-z0-9]/g, "")}${P ? " #" + P.k : ""}`].filter(Boolean).join("\n");
 }
 /* Post as (Brandon Dec 8 2026): Facebook Pages Brandon can post a unit as from the DT, each with its own persona.
@@ -4478,7 +4481,7 @@ async function nsdfwImage(u, stamp = true){
   if (u.photo) { try { const im = new Image(); im.crossOrigin = "anonymous"; im.src = DATA.photos[u.photo] || u.photo; await im.decode();
     const sc = Math.min(1080 / im.width, 700 / im.height); g.fillStyle = "#fff"; g.fillRect(0, 120, 1080, 700); g.drawImage(im, (1080 - im.width * sc) / 2, 120 + (700 - im.height * sc) / 2, im.width * sc, im.height * sc); } catch(e){} }
   const sw = stamp ? nsdfwStamp(g, 14, 4, 82) : 0;
-  g.fillStyle = "#fff"; g.font = "700 34px system-ui,Arial"; g.textBaseline = "middle"; g.fillText(`${(u.dba || "LSM Outdoor Power")} ${u.store}`, stamp ? 36 + sw + 28 : 36, 64);
+  g.fillStyle = "#fff"; g.font = "700 34px system-ui,Arial"; g.textBaseline = "middle"; g.fillText(stamp ? "New Sales in DFW" : `${(u.dba || "LSM Outdoor Power")} ${u.store}`, stamp ? 36 + sw + 28 : 36, 64);   // NSDFW image: no store name (Brandon Dec 8 2026)
   g.fillStyle = "#111"; g.fillRect(0, 820, 1080, 260);
   g.fillStyle = "#fff"; g.font = "800 46px system-ui,Arial"; g.textBaseline = "alphabetic"; g.fillText(`${u.brand} ${u.name}`.slice(0, 40), 36, 885);
   const pp = postPrice(u), p = money(pp), sm = p >= 1500 && u.term ? shefMath(p, u.apr, u.term) : null;
