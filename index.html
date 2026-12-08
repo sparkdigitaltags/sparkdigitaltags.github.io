@@ -4392,7 +4392,7 @@ function top5Card(){
     const L = Object.values(OLD).filter(u => SP[u.id] > 0 && postPrice(u)).sort((a, b) => (mapLifted(b) - mapLifted(a)) || (SP[b.id] - SP[a.id]) || ((FIRE_AGE[b.id] || 0) - (FIRE_AGE[a.id] || 0))).slice(0, 5);
     box.innerHTML = `<div class="admrow"><b>📣 Top 5 SPIFF units to post today</b><span class="admmut">all doors</span></div>
       <p class="admmut" style="margin:6px 0">Off MAP brands first (Bad Boy holiday, STIHL RZ release, STIHL exclusions), then the biggest SPIFF. SPIFF only on the oldest unit of a model in the state. SPIFF stays team only, never in a post.</p>
-      ${L.length ? `<table class="fsutab"><tr><th>Unit</th><th>Location</th><th>Post price</th><th>SPIFF</th><th></th></tr>${L.map(u => `<tr><td><a href="#${esc(u.id)}">${esc(mfg(u.brand) + " " + u.name)}</a><small> Unit ${esc(u.unit)}${mapLifted(u) ? ` · <b style="color:#1F7A3A">off MAP</b>` : ""}</small></td><td>${esc(u.store)}</td><td>${esc(postPrice(u))}</td><td><b style="color:#1F7A3A">${money0(SP[u.id])}</b></td><td><button type="button" class="nsdfwb" data-id="${esc(u.id)}" title="Make the NSDFW post" style="cursor:pointer;position:relative;background:#fff;color:#C8102E;border:3px double #C8102E;border-radius:3px;padding:2px 10px;letter-spacing:3px;font:900 15px 'Archivo Black','Arial Black',Arial,sans-serif;transform:rotate(-4deg);white-space:nowrap">NSFW<span style="position:absolute;left:50%;top:-7px;transform:translateX(-50%) rotate(17deg);color:#F5B400;-webkit-text-stroke:1px #111;font-size:20px;letter-spacing:0">D</span></button></td></tr>`).join("")}</table>` : `<p class="admmut">Loading SPIFFs...</p>`}`;
+      ${L.length ? `<table class="fsutab"><tr><th>Unit</th><th>Location</th><th>Post price</th><th>SPIFF</th><th></th></tr>${L.map(u => `<tr><td><a href="#${esc(u.id)}">${esc(mfg(u.brand) + " " + u.name)}</a><small> Unit ${esc(u.unit)}${mapLifted(u) ? ` · <b style="color:#1F7A3A">off MAP</b>` : ""}</small></td><td>${esc(u.store)}</td><td>${esc(postPrice(u))}</td><td><b style="color:#1F7A3A">${money0(SP[u.id])}</b></td><td><button type="button" class="nsdfwb" data-id="${esc(u.id)}" title="Make the NSDFW post" style="cursor:pointer;position:relative;background:#fff;color:#C8102E;border:3px double #C8102E;border-radius:3px;padding:2px 10px;letter-spacing:3px;font:900 15px 'Archivo Black','Arial Black',Arial,sans-serif;transform:rotate(-4deg);white-space:nowrap">NSFW<span style="position:absolute;left:50%;top:-7px;transform:translateX(-50%) rotate(17deg);color:#F5B400;-webkit-text-stroke:1px #111;font-size:16px;letter-spacing:0;opacity:.72">D</span></button></td></tr>`).join("")}</table>` : `<p class="admmut">Loading SPIFFs...</p>`}`;
     box.querySelectorAll(".nsdfwb").forEach(b => b.onclick = () => nsdfwPost(byId[b.dataset.id]));
   };
   draw({});
@@ -4408,20 +4408,23 @@ function prequalFor(u){ const L = (DATA.lenders || {})[u.store] || []; const pic
 function nsdfwCaption(u, P){
   const ns = !P || P.stamp === "nsdfw";
   const pp = postPrice(u), p = money(pp), pq = prequalFor(u), sm = p >= 1500 && u.term ? shefMath(p, u.apr, u.term) : null;
-  return [ns ? `NSDFW 🔥 ${u.brand} ${u.name}` : `🔥 ${u.brand} ${u.name}`,
+  // NSDFW = New Sales in DFW (Brandon Dec 8 2026). The pitch line targets commercial or residential buyers by unit.
+  const com = typeof isCom === "function" && isCom(u);
+  return [ns ? `NSDFW (New Sales in DFW) 🔥 ${u.brand} ${u.name}` : `🔥 ${u.brand} ${u.name}`,
+    ns ? (com ? "For crews, contractors and big properties. Commercial grade, ready to work." : "For your yard. Homeowner friendly and ready to take home.") : "",
     `${pp} plus tax at ${(u.dba || "LSM Outdoor Power")} ${u.store}. This unit only, while it lasts.`,
     sm ? `$0 down, ${usd(sm.pmt)}/mo for ${u.term} months at ${rateTxt(u, p)}${u.promo_end ? ", offer ends " + u.promo_end : ""}. Includes the $150 origination fee. Sheffield Financial, on approved credit.` : `Lease to own available. Not a loan, approval not guaranteed.`,
     pq ? `${pq.label}: ${pq.url}` : "",
     `See it: ${shareLink(u, "fb")}`,
     `I work for Spark Dealer Group: ${SPARK_URL}`,
-    `${ns ? "#NSDFW " : ""}#DFW #${String(u.brand).replace(/[^A-Za-z0-9]/g, "")}${P ? " #" + P.k : ""}`].filter(Boolean).join("\n");
+    `${ns ? "#NSDFW #NewSalesInDFW " + (com ? "#LawnCareBusiness " : "#YardWork ") : ""}#DFW #${String(u.brand).replace(/[^A-Za-z0-9]/g, "")}${P ? " #" + P.k : ""}`].filter(Boolean).join("\n");
 }
 /* Post as (Brandon Dec 8 2026): Facebook Pages Brandon can post a unit as from the DT, each with its own persona.
    Only Brandon's admin view sees this. stamp "nsdfw" puts the NSDFW stamp on the image and caption (aguyinfinance only).
    page: the Page's Facebook link. pageId: the Page ID from Meta Business Suite, when known, so Open Facebook lands on that Page's composer.
    Add a Page by adding a line here. */
 const POST_AS = [
-  {k: "aguyinfinance", n: "aguyinfinance", sub: "NSDFW deals", stamp: "nsdfw", page: "", pageId: ""}
+  {k: "aguyinfinance", n: "aguyinfinance", sub: "NSDFW, New Sales in DFW", stamp: "nsdfw", page: "", pageId: ""}
 ];
 const personaOpenUrl = P => P && P.pageId ? `https://business.facebook.com/latest/composer?asset_id=${encodeURIComponent(P.pageId)}` : (P && P.page) || "https://business.facebook.com/latest/composer";
 /* NSDFW stamp (Brandon Dec 8 2026, option 4): a red distressed rubber stamp that reads NSFW on its own, tilted, double border.
@@ -4440,11 +4443,11 @@ function nsdfwStamp(g, x, y, h){
   ["N","S","F","W"].forEach((t, i) => { q.fillText(t, cx, fs * 0.36); cx += lw[i] + sp; if (i === 1) jx = cx - sp / 2; });
   let r = nsdfwRng(7); q.globalCompositeOperation = "destination-out"; for (let i = 0; i < w * h / 90; i++){ q.beginPath(); q.arc((r() - .5) * w * 1.1, (r() - .5) * h * 1.1, r() * h * 0.022, 0, 7); q.fill(); }
   const D = document.createElement("canvas"); D.width = D.height = Math.ceil(h * 1.6); const d = D.getContext("2d"); d.translate(D.width / 2, D.height / 2); d.rotate(17 * Math.PI / 180);
-  const DF = fs * 1.1; d.font = `900 ${DF}px "Archivo Black","Arial Black",Arial,sans-serif`; d.textAlign = "center"; d.lineJoin = "round"; d.lineWidth = DF * 0.12; d.strokeStyle = "#111"; d.strokeText("D", 0, DF * 0.36); d.fillStyle = "#F5B400"; d.fillText("D", 0, DF * 0.36);
+  const DF = fs * 0.92; d.font = `900 ${DF}px "Archivo Black","Arial Black",Arial,sans-serif`; d.textAlign = "center"; d.lineJoin = "round"; d.lineWidth = DF * 0.12; d.strokeStyle = "#111"; d.strokeText("D", 0, DF * 0.36); d.fillStyle = "#F5B400"; d.fillText("D", 0, DF * 0.36);
   r = nsdfwRng(31); d.globalCompositeOperation = "destination-out"; for (let i = 0; i < 70; i++){ d.beginPath(); d.arc((r() - .5) * h, (r() - .5) * h, r() * h * 0.016, 0, 7); d.fill(); }
   const bw = w + h * 0.5, bh = h * 1.35;
   g.save(); g.translate(x + bw / 2, y + bh / 2); g.rotate(-7 * Math.PI / 180);
-  g.drawImage(L, -L.width / 2, -L.height / 2); g.drawImage(D, jx - D.width / 2, fs * 0.12 - D.height / 2); g.restore();
+  g.drawImage(L, -L.width / 2, -L.height / 2); g.globalAlpha = 0.72; g.drawImage(D, jx - D.width / 2, fs * 0.12 - D.height / 2); g.globalAlpha = 1; g.restore();
   return bw;
 }
 async function nsdfwImage(u, stamp = true){
