@@ -2426,6 +2426,7 @@ function shareInit(u, name){
     if (!recent) return list.slice(0, 3);
     return list.filter(i => { const k = recent.lastIndexOf(String(byId[i].unit)); return k < 0 || (recent.length - 1 - k) >= 5; }).slice(0, 3);
   };
+  box.addEventListener("click", e => { const b = e.target.closest("[data-persona]"); if (!b) return; e.preventDefault(); nsdfwPost(u, POST_AS.find(x => x.k === b.dataset.persona)); });
   const draw = () => {
     const P = PLAT.find(p => p.k === plat);
     if (!VIDEO_ON) media = "photo"; else if (P.vonly) media = "video"; else if (!P.vid) media = "photo";
@@ -2436,7 +2437,8 @@ function shareInit(u, name){
     const spl = i => { const a = TOP3AMT && TOP3AMT[i]; if (!a) return ""; return a[1] ? `<span class="spl">Fire Sale SPIFF ${$(a[0])} + Manufacturer SPIFF ${$(a[1])} = <b>Total ${$(a[0] + a[1])}</b></span>` : `<span class="spl"><b>Fire Sale SPIFF ${$(a[0])}</b></span>`; };
     if (!TOP3AMT && TOP3SP) top3Amt().then(x => { if (x) draw(); });
     const topHtml = top.length ? `<div class="top3"><div class="t3h">${esc(label("money"))}</div><div class="t3s">Oldest Fire Sale units first. Post one and the next oldest moves up.</div><ol>${top.map(i => { const t = byId[i]; return `<li>${i === u.id ? `<b>${esc(t.brand + " " + t.name)}</b> (this unit)` : `<a href="#${i}">${esc(t.brand + " " + t.name)}</a>`}<small> Unit ${esc(t.unit)}</small>${spl(i)}</li>`; }).join("")}</ol></div>` : "";
-    box.innerHTML = topHtml + `<h2>Post this unit</h2>
+    const asRow = nsdfwOk() ? `<div class="postas" style="margin:0 0 10px"><div class="t3s" style="margin-bottom:6px">Post as (only you see this)</div><div style="display:flex;gap:8px;flex-wrap:wrap">${POST_AS.map(P => `<button type="button" class="sbtn" data-persona="${esc(P.k)}" style="flex:1;min-width:140px;background:#111;color:#fff;border:2px solid #C8102E"><span>${esc(P.n)}<small>${esc(P.sub || "Facebook Page")}</small></span></button>`).join("")}</div></div>` : "";
+    box.innerHTML = topHtml + `<h2>Post this unit</h2>` + asRow + `
       ${postCamps(u.store).length ? `<a class="sbtn st" href="#post/${slug(u.store)}" style="text-decoration:none;margin-bottom:10px"><span>STIHL Black Friday post<small>Ready made Facebook post for ${esc(u.store)}. Needs Justin's OK.</small></span></a>` : ""}
       <div class="sharegrid">${PLAT.map(p => {
         const why = PLAT_OFF.has(p.k) ? "Coming soon" : p.mkt ? mkBlock() : (p.market && !MARKET_OK[u.brand.toUpperCase()] ? "Not approved for " + u.brand + " yet" : "");
@@ -4357,16 +4359,25 @@ function top5Card(){
    prequalify button. Personal posts carry the link in the caption; Page posts by High Impact use a call to action button. */
 function prequalFor(u){ const L = (DATA.lenders || {})[u.store] || []; const pick = money(postPrice(u)) < 1500 ? (L.find(x => x.k === "koalafi") || L.find(x => x.k === "terrace")) : L.find(x => x.k === "sheffield");
   return pick ? {k: pick.k, label: pick.k === "sheffield" ? "Prequalify now" : "Apply now", url: pick.url.replace("source=qr", "source=web")} : null; }
-function nsdfwCaption(u){
+function nsdfwCaption(u, P){
+  const ns = !P || P.stamp === "nsdfw";
   const pp = postPrice(u), p = money(pp), pq = prequalFor(u), sm = p >= 1500 && u.term ? shefMath(p, u.apr, u.term) : null;
-  return [`NSDFW 🔥 ${u.brand} ${u.name}`,
+  return [ns ? `NSDFW 🔥 ${u.brand} ${u.name}` : `🔥 ${u.brand} ${u.name}`,
     `${pp} plus tax at ${(u.dba || "LSM Outdoor Power")} ${u.store}. This unit only, while it lasts.`,
     sm ? `$0 down, ${usd(sm.pmt)}/mo for ${u.term} months at ${rateTxt(u, p)}${u.promo_end ? ", offer ends " + u.promo_end : ""}. Includes the $150 origination fee. Sheffield Financial, on approved credit.` : `Lease to own available. Not a loan, approval not guaranteed.`,
     pq ? `${pq.label}: ${pq.url}` : "",
     `See it: ${shareLink(u, "fb")}`,
     `I work for Spark Dealer Group: ${SPARK_URL}`,
-    `#NSDFW #DFW #${String(u.brand).replace(/[^A-Za-z0-9]/g, "")} #aguyinfinance`].filter(Boolean).join("\n");
+    `${ns ? "#NSDFW " : ""}#DFW #${String(u.brand).replace(/[^A-Za-z0-9]/g, "")}${P ? " #" + P.k : ""}`].filter(Boolean).join("\n");
 }
+/* Post as (Brandon Dec 8 2026): Facebook Pages Brandon can post a unit as from the DT, each with its own persona.
+   Only Brandon's admin view sees this. stamp "nsdfw" puts the NSDFW stamp on the image and caption (aguyinfinance only).
+   page: the Page's Facebook link. pageId: the Page ID from Meta Business Suite, when known, so Open Facebook lands on that Page's composer.
+   Add a Page by adding a line here. */
+const POST_AS = [
+  {k: "aguyinfinance", n: "aguyinfinance", sub: "NSDFW deals", stamp: "nsdfw", page: "", pageId: ""}
+];
+const personaOpenUrl = P => P && P.pageId ? `https://business.facebook.com/latest/composer?asset_id=${encodeURIComponent(P.pageId)}` : (P && P.page) || "https://business.facebook.com/latest/composer";
 /* NSDFW stamp (Brandon Dec 8 2026, option 4): a red distressed rubber stamp that reads NSFW on its own, tilted, double border.
    A Spark yellow D is stamped on top between the S and the F, tilted the other way, 1.2 times the letter height, sized so it reads nsDfw. NSFW letters are spaced wider.
    Draws in a box starting at x,y with stamp height h and returns the box width. */
@@ -4387,17 +4398,17 @@ function nsdfwStamp(g, x, y, h){
   r = nsdfwRng(31); d.globalCompositeOperation = "destination-out"; for (let i = 0; i < 70; i++){ d.beginPath(); d.arc((r() - .5) * h, (r() - .5) * h, r() * h * 0.016, 0, 7); d.fill(); }
   const bw = w + h * 0.5, bh = h * 1.35;
   g.save(); g.translate(x + bw / 2, y + bh / 2); g.rotate(-7 * Math.PI / 180);
-  g.drawImage(L, -L.width / 2, -L.height / 2); g.drawImage(D, jx - D.width / 2, -fs * 0.28 - D.height / 2); g.restore();
+  g.drawImage(L, -L.width / 2, -L.height / 2); g.drawImage(D, jx - D.width / 2, -fs * 0.06 - D.height / 2); g.restore();
   return bw;
 }
-async function nsdfwImage(u){
+async function nsdfwImage(u, stamp = true){
   try { await document.fonts.load('900 40px "Archivo Black"'); } catch(e){}
   const c = document.createElement("canvas"); c.width = 1080; c.height = 1080; const g = c.getContext("2d");
   g.fillStyle = "#111"; g.fillRect(0, 0, 1080, 1080);
   if (u.photo) { try { const im = new Image(); im.crossOrigin = "anonymous"; im.src = DATA.photos[u.photo] || u.photo; await im.decode();
     const sc = Math.min(1080 / im.width, 700 / im.height); g.fillStyle = "#fff"; g.fillRect(0, 120, 1080, 700); g.drawImage(im, (1080 - im.width * sc) / 2, 120 + (700 - im.height * sc) / 2, im.width * sc, im.height * sc); } catch(e){} }
-  const sw = nsdfwStamp(g, 14, 4, 82);
-  g.fillStyle = "#fff"; g.font = "700 34px system-ui,Arial"; g.textBaseline = "middle"; g.fillText(`${(u.dba || "LSM Outdoor Power")} ${u.store}`, 36 + sw + 28, 64);
+  const sw = stamp ? nsdfwStamp(g, 14, 4, 82) : 0;
+  g.fillStyle = "#fff"; g.font = "700 34px system-ui,Arial"; g.textBaseline = "middle"; g.fillText(`${(u.dba || "LSM Outdoor Power")} ${u.store}`, stamp ? 36 + sw + 28 : 36, 64);
   g.fillStyle = "#111"; g.fillRect(0, 820, 1080, 260);
   g.fillStyle = "#fff"; g.font = "800 46px system-ui,Arial"; g.textBaseline = "alphabetic"; g.fillText(`${u.brand} ${u.name}`.slice(0, 40), 36, 885);
   const pp = postPrice(u), p = money(pp), sm = p >= 1500 && u.term ? shefMath(p, u.apr, u.term) : null;
@@ -4407,23 +4418,23 @@ async function nsdfwImage(u){
     g.beginPath(); g.roundRect ? g.roundRect(1080 - w - 36, 900, w, 80, 16) : g.rect(1080 - w - 36, 900, w, 80); g.fill(); g.fillStyle = "#fff"; g.textBaseline = "middle"; g.fillText(t, 1080 - w - 8, 942); }
   return c;
 }
-async function nsdfwPost(u){
-  if (!u || !nsdfwOk()) return; document.getElementById("nsdfwm")?.remove();
-  const cap = nsdfwCaption(u), pq = prequalFor(u), m = document.createElement("div"); m.id = "nsdfwm";
+async function nsdfwPost(u, P){
+  if (!u || !nsdfwOk()) return; P = P || POST_AS[0]; const ns = P.stamp === "nsdfw"; document.getElementById("nsdfwm")?.remove();
+  const cap = nsdfwCaption(u, P), pq = prequalFor(u), m = document.createElement("div"); m.id = "nsdfwm";
   m.style.cssText = "position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);overflow:auto;padding:16px";
   m.innerHTML = `<div style="max-width:520px;margin:0 auto;background:#fff;border-radius:14px;padding:14px;font:15px system-ui">
-    <div style="display:flex;justify-content:space-between;align-items:center"><b>NSDFW post, aguyinfinance</b><button type="button" id="nsx" style="border:0;background:#eee;border-radius:8px;padding:6px 10px">Close</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><b>Post as ${esc(P.n)}${ns ? ", NSDFW" : ""}</b><button type="button" id="nsx" style="border:0;background:#eee;border-radius:8px;padding:6px 10px">Close</button></div>
     <div id="nsimg" style="margin:10px 0"></div>
     <textarea id="nscap" rows="9" style="width:100%;box-sizing:border-box;font:14px system-ui">${esc(cap)}</textarea>
     ${pq ? `<a href="${esc(pq.url)}" target="_blank" rel="noopener" style="display:block;text-align:center;margin:8px 0;padding:12px;border-radius:10px;background:${pq.k === "sheffield" ? "#1F7A3A" : "#2B59C3"};color:#fff;font-weight:800;text-decoration:none">${esc(pq.label)} (button customers see)</a>` : ""}
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="nscp" class="admbtn" style="border:0">Copy caption</button><button type="button" id="nsdl" class="admbtn" style="border:0">Download image</button><a class="admbtn" href="https://www.facebook.com/" target="_blank" rel="noopener">Open Facebook</a></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="nscp" class="admbtn" style="border:0">Copy caption</button><button type="button" id="nsdl" class="admbtn" style="border:0">Download image</button><a class="admbtn" href="${esc(personaOpenUrl(P))}" target="_blank" rel="noopener">Open ${esc(P.n)} on Facebook</a></div>
     <p class="admmut" style="font-size:12px">Personal profile posts can't show a real button, so the prequalify link sits in the caption. Page posts from High Impact can use Facebook's call to action button with the same link.</p></div>`;
   document.body.appendChild(m);
   m.querySelector("#nsx").onclick = () => m.remove();
   m.querySelector("#nscp").onclick = async () => { try { await navigator.clipboard.writeText(m.querySelector("#nscap").value); m.querySelector("#nscp").textContent = "Copied"; } catch(e){} };
-  const cv = await nsdfwImage(u); cv.style.cssText = "width:100%;border-radius:10px"; m.querySelector("#nsimg").appendChild(cv);
-  m.querySelector("#nsdl").onclick = () => { const a = document.createElement("a"); a.download = `NSDFW_${u.store}_${u.unit}.png`.replace(/\s+/g, ""); try { a.href = cv.toDataURL("image/png"); a.click(); } catch(e){} };
-  try { track("share", {store: u.store, unit: u.unit, d: "nsdfw"}); } catch(e){}
+  const cv = await nsdfwImage(u, ns); cv.style.cssText = "width:100%;border-radius:10px"; m.querySelector("#nsimg").appendChild(cv);
+  m.querySelector("#nsdl").onclick = () => { const a = document.createElement("a"); a.download = `${ns ? "NSDFW" : P.k}_${u.store}_${u.unit}.png`.replace(/\s+/g, ""); try { a.href = cv.toDataURL("image/png"); a.click(); } catch(e){} };
+  try { track("share", {store: u.store, unit: u.unit, d: "as_" + P.k}); } catch(e){}
 }
 
 function adminHome(){
