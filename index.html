@@ -748,6 +748,8 @@ const SID = Math.random().toString(36).slice(2,10);
 const DEV = (() => { try { let d = localStorage.getItem("sparkdev"); if (!d) { d = (Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2)).slice(0, 24); localStorage.setItem("sparkdev", d); } return d; } catch(e){ return ""; } })();
 const UA = (() => { const a = navigator.userAgent || ""; const os = /iPhone/.test(a) ? "iPhone" : /iPad/.test(a) ? "iPad" : /Android/.test(a) ? ((a.match(/Android[^;]*;\s*([^;)]+)/) || [])[1] || "Android") : /Windows/.test(a) ? "Windows PC" : /Mac/.test(a) ? "Mac" : "Other";
   const br = /SamsungBrowser/.test(a) ? "Samsung Internet" : /CriOS|Chrome/.test(a) ? "Chrome" : /FxiOS|Firefox/.test(a) ? "Firefox" : /Safari/.test(a) ? "Safari" : "Browser"; return (os + " " + br).slice(0, 60); })();
+/* Where the visitor came from (Brandon Dec 8 2026): the post links carry ?s=fb, ?s=nsdfw and so on. Logged with each scan and lead. */
+const SRC = (() => { try { return (new URLSearchParams(location.search).get("s") || "").replace(/[^a-z0-9_]/gi, "").slice(0, 20); } catch(e){ return ""; } })();
 function track(t, o){ try { if (!LOC_API) return; const p = Object.assign({action:"ev", t, ss:SID, dev:DEV, ua:UA}, o||{});   /* Nov 20 2026: ss, not sid. Google dropped GET requests carrying sid, so most events never saved */
     try { if (!p.code && typeof getCode === "function" && getCode()) { const a = chatAuth(); if (a) { p.code = getCode(); p.pin = a.pin; if (!p.store) p.store = a.store; } } } catch(e){}   /* team events say who (Nov 17 2026) */
     fetch(LOC_API + "?" + new URLSearchParams(p), {mode:"no-cors", keepalive:true}); } catch(e){} }
@@ -991,7 +993,8 @@ async function api(params){
 }
 function locInit(u){
   const signed = !!(getCode() && (isAll() || getPin(u.store)));
-  track("scan", Object.assign({store:u.store, unit:u.unit, d: signed ? "staff" : "customer"}, signed ? {pin:getPin(u.store)||"", code:getCode()} : {}));
+  if (!signed) try { nsdfwBanner(u); } catch(e){}
+  track("scan", Object.assign({store:u.store, unit:u.unit, d: signed ? "staff" : "customer", src: SRC}, signed ? {pin:getPin(u.store)||"", code:getCode()} : {}));
   const box = document.getElementById("locsec");
   if (!box || !LOC_API) return;
   box.hidden = false;
@@ -2324,7 +2327,7 @@ function leadInit(u){
       if (pref === "Email" && !email) { m.textContent = "Add your email so we can reach you that way."; return; }
       if (!document.getElementById("lc").checked) { m.textContent = "Please check the box so we're allowed to contact you."; return; }
       m.textContent = "Sending...";
-      try { const r = await fetch(LOC_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:new URLSearchParams({action:"lead", store:u.store, unit:u.unit, model:(u.brand + " " + u.model).trim(), biz, name, phone, email, pref, consent:"1", sid:SID, test:tst ? "1" : "", tcode:tst ? realCode() : ""}).toString()}).then(x => x.json());   // POST keeps the customer's details out of the web address
+      try { const r = await fetch(LOC_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:new URLSearchParams({action:"lead", store:u.store, unit:u.unit, model:(u.brand + " " + u.model).trim() + (SRC === "nsdfw" ? " (from NSDFW post)" : SRC ? " (from " + SRC + " link)" : ""), biz, name, phone, email, pref, consent:"1", sid:SID, test:tst ? "1" : "", tcode:tst ? realCode() : ""}).toString()}).then(x => x.json());   // POST keeps the customer's details out of the web address
         if (r.ok) box.innerHTML = LEAD_THANKS[u.store] ? leadThanks(u, biz, name, pref)
           : `<h2>Got it, thanks ${esc(name.split(" ")[0])}</h2><p class="fine" style="margin:0">The ${esc(u.store)} team will reach out soon about this unit.</p>`;
         else m.textContent = r.error === "busy" ? "We're getting a lot of requests. Please ask any team member or call the store." : "That didn't go through. Please check your info and try again.";
@@ -2467,7 +2470,7 @@ function shareInit(u, name){
     const spl = i => { const a = TOP3AMT && TOP3AMT[i]; if (!a) return ""; return a[1] ? `<span class="spl">Fire Sale SPIFF ${$(a[0])} + Manufacturer SPIFF ${$(a[1])} = <b>Total ${$(a[0] + a[1])}</b></span>` : `<span class="spl"><b>Fire Sale SPIFF ${$(a[0])}</b></span>`; };
     if (!TOP3AMT && TOP3SP) top3Amt().then(x => { if (x) draw(); });
     const topHtml = top.length ? `<div class="top3"><div class="t3h">${esc(label("money"))}</div><div class="t3s">Oldest Fire Sale units first. Post one and the next oldest moves up.</div><ol>${top.map(i => { const t = byId[i]; return `<li>${i === u.id ? `<b>${esc(t.brand + " " + t.name)}</b> (this unit)` : `<a href="#${i}">${esc(t.brand + " " + t.name)}</a>`}<small> Unit ${esc(t.unit)}</small>${spl(i)}</li>`; }).join("")}</ol></div>` : "";
-    const asRow = nsdfwOk() ? `<div class="postas" style="margin:0 0 10px"><div class="t3s" style="margin-bottom:6px">Post as (only you see this)</div><div style="display:flex;gap:8px;flex-wrap:wrap">${POST_AS.map(P => `<button type="button" class="sbtn" data-persona="${esc(P.k)}" style="flex:1;min-width:140px;background:#111;color:#fff;border:2px solid #C8102E"><span>${esc(P.n)}<small>${esc(P.sub || "Facebook Page")}</small></span></button>`).join("")}</div></div>` : "";
+    const asRow = nsdfwOk() ? `<div class="postas" style="margin:0 0 10px"><div class="t3s" style="margin-bottom:6px">Post as (only you see this)${bufNote(u) ? ` <b style="color:#1F7A3A">${esc(bufNote(u))}</b>` : ""}</div><div style="display:flex;gap:8px;flex-wrap:wrap">${POST_AS.map(P => `<button type="button" class="sbtn" data-persona="${esc(P.k)}" style="flex:1;min-width:140px;background:#111;color:#fff;border:2px solid #C8102E"><span>${esc(P.n)}<small>${esc(P.sub || "Facebook Page")}</small></span></button>`).join("")}</div></div>` : "";
     box.innerHTML = topHtml + `<h2>Post this unit</h2>` + asRow + `
       ${postCamps(u.store).length ? `<a class="sbtn st" href="#post/${slug(u.store)}" style="text-decoration:none;margin-bottom:10px"><span>STIHL Black Friday post<small>Ready made Facebook post for ${esc(u.store)}. Needs Justin's OK.</small></span></a>` : ""}
       <div class="sharegrid">${PLAT.map(p => {
@@ -4392,7 +4395,7 @@ function top5Card(){
     const L = Object.values(OLD).filter(u => SP[u.id] > 0 && postPrice(u)).sort((a, b) => (mapLifted(b) - mapLifted(a)) || (SP[b.id] - SP[a.id]) || ((FIRE_AGE[b.id] || 0) - (FIRE_AGE[a.id] || 0))).slice(0, 5);
     box.innerHTML = `<div class="admrow"><b>📣 Top 5 SPIFF units to post today</b><span class="admmut">all doors</span></div>
       <p class="admmut" style="margin:6px 0">Off MAP brands first (Bad Boy holiday, STIHL RZ release, STIHL exclusions), then the biggest SPIFF. SPIFF only on the oldest unit of a model in the state. SPIFF stays team only, never in a post.</p>
-      ${L.length ? `<table class="fsutab"><tr><th>Unit</th><th>Location</th><th>Post price</th><th>SPIFF</th><th></th></tr>${L.map(u => `<tr><td><a href="#${esc(u.id)}">${esc(mfg(u.brand) + " " + u.name)}</a><small> Unit ${esc(u.unit)}${mapLifted(u) ? ` · <b style="color:#1F7A3A">off MAP</b>` : ""}</small></td><td>${esc(u.store)}</td><td>${esc(postPrice(u))}</td><td><b style="color:#1F7A3A">${money0(SP[u.id])}</b></td><td><button type="button" class="nsdfwb" data-id="${esc(u.id)}" title="Make the NSDFW post" style="cursor:pointer;position:relative;background:#fff;color:#C8102E;border:3px double #C8102E;border-radius:3px;padding:2px 10px;letter-spacing:3px;font:900 15px 'Archivo Black','Arial Black',Arial,sans-serif;transform:rotate(-4deg);white-space:nowrap">NSFW<span style="position:absolute;left:50%;top:-7px;transform:translateX(-50%) rotate(17deg);color:#F5B400;-webkit-text-stroke:1px #111;font-size:16px;letter-spacing:0;opacity:.72">D</span></button></td></tr>`).join("")}</table>` : `<p class="admmut">Loading SPIFFs...</p>`}`;
+      ${L.length ? `<table class="fsutab"><tr><th>Unit</th><th>Location</th><th>Post price</th><th>SPIFF</th><th></th></tr>${L.map(u => `<tr><td><a href="#${esc(u.id)}">${esc(mfg(u.brand) + " " + u.name)}</a><small> Unit ${esc(u.unit)}${mapLifted(u) ? ` · <b style="color:#1F7A3A">off MAP</b>` : ""}${bufNote(u) ? ` · <b style="color:#2B59C3">${esc(bufNote(u))}</b>` : ""}</small></td><td>${esc(u.store)}</td><td>${esc(postPrice(u))}</td><td><b style="color:#1F7A3A">${money0(SP[u.id])}</b></td><td><button type="button" class="nsdfwb" data-id="${esc(u.id)}" title="Make the NSDFW post" style="cursor:pointer;position:relative;background:#fff;color:#C8102E;border:3px double #C8102E;border-radius:3px;padding:2px 10px;letter-spacing:3px;font:900 15px 'Archivo Black','Arial Black',Arial,sans-serif;transform:rotate(-4deg);white-space:nowrap">NSFW<span style="position:absolute;left:50%;top:-7px;transform:translateX(-50%) rotate(17deg);color:#F5B400;-webkit-text-stroke:1px #111;font-size:16px;letter-spacing:0;opacity:.72">D</span></button></td></tr>`).join("")}</table>` : `<p class="admmut">Loading SPIFFs...</p>`}`;
     box.querySelectorAll(".nsdfwb").forEach(b => b.onclick = () => nsdfwPost(byId[b.dataset.id]));
   };
   draw({});
@@ -4409,13 +4412,13 @@ function nsdfwCaption(u, P){
   const ns = !P || P.stamp === "nsdfw";
   const pp = postPrice(u), p = money(pp), pq = prequalFor(u), sm = p >= 1500 && u.term ? shefMath(p, u.apr, u.term) : null;
   // NSDFW = New Sales in DFW (Brandon Dec 8 2026). The pitch line targets commercial or residential buyers by unit.
-  const com = typeof isCom === "function" && isCom(u);
+  const com = (typeof isCom === "function" && isCom(u)) || money(postPrice(u)) >= 9000;   // pro zero turns that the spec text does not call commercial
   return [ns ? `NSDFW (New Sales in DFW) 🔥 ${u.brand} ${u.name}` : `🔥 ${u.brand} ${u.name}`,
     ns ? (com ? "For crews, contractors and big properties. Commercial grade, ready to work." : "For your yard. Homeowner friendly and ready to take home.") : "",
     `${pp} plus tax at ${(u.dba || "LSM Outdoor Power")} ${u.store}. This unit only, while it lasts.`,
     sm ? `$0 down, ${usd(sm.pmt)}/mo for ${u.term} months at ${rateTxt(u, p)}${u.promo_end ? ", offer ends " + u.promo_end : ""}. Includes the $150 origination fee. Sheffield Financial, on approved credit.` : `Lease to own available. Not a loan, approval not guaranteed.`,
     pq ? `${pq.label}: ${pq.url}` : "",
-    `See it: ${shareLink(u, "fb")}`,
+    `See it: ${shareLink(u, ns ? "nsdfw" : "fb")}`,
     `I work for Spark Dealer Group: ${SPARK_URL}`,
     `${ns ? "#NSDFW #NewSalesInDFW " + (com ? "#LawnCareBusiness " : "#YardWork ") : ""}#DFW #${String(u.brand).replace(/[^A-Za-z0-9]/g, "")}${P ? " #" + P.k : ""}`].filter(Boolean).join("\n");
 }
@@ -4427,6 +4430,23 @@ const POST_AS = [
   {k: "aguyinfinance", n: "aguyinfinance", sub: "NSDFW, New Sales in DFW", stamp: "nsdfw", page: "", pageId: ""}
 ];
 const personaOpenUrl = P => P && P.pageId ? `https://business.facebook.com/latest/composer?asset_id=${encodeURIComponent(P.pageId)}` : (P && P.page) || "https://business.facebook.com/latest/composer";
+/* Customers who tap an NSDFW post land on the DT with ?s=nsdfw (Brandon Dec 8 2026). Show a welcome strip with the
+   prequalify button and Hold this unit, so the click turns into a lead the store can work. */
+function nsdfwBanner(u){
+  if (SRC !== "nsdfw" || document.getElementById("nsban")) return;
+  const pq = prequalFor(u), d = document.createElement("div"); d.id = "nsban";
+  d.style.cssText = "margin:10px auto;max-width:720px;background:#111;color:#fff;border:2px solid #C8102E;border-radius:12px;padding:12px 14px;font:15px system-ui";
+  d.innerHTML = `<b style="color:#F5B400">NSDFW: New Sales in DFW</b><div style="margin:4px 0 10px">You found this deal on A Guy in Finance. This unit only, while it lasts.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${pq ? `<a href="${esc(pq.url)}" target="_blank" rel="noopener" style="flex:1;min-width:140px;text-align:center;padding:10px;border-radius:9px;background:${pq.k === "sheffield" ? "#1F7A3A" : "#2B59C3"};color:#fff;font-weight:800;text-decoration:none">${esc(pq.label)}</a>` : ""}
+    <a href="#" id="nshold" style="flex:1;min-width:140px;text-align:center;padding:10px;border-radius:9px;background:#F5B400;color:#111;font-weight:800;text-decoration:none">Hold this unit</a></div>`;
+  const app = document.getElementById("app") || document.body; app.insertBefore(d, app.firstChild);
+  d.querySelector("#nshold").onclick = e => { e.preventDefault(); const L = document.getElementById("leadsec"); if (L) L.scrollIntoView({behavior: "smooth", block: "start"}); track("nsdfwhold", {store: u.store, unit: u.unit}); };
+  d.querySelectorAll("a[target]").forEach(a => a.addEventListener("click", () => track("nsdfwprequal", {store: u.store, unit: u.unit})));
+}
+/* Units Claude queued to the A Guy in Finance Facebook Page in Buffer (Brandon Dec 8 2026). Shown only on Brandon's own
+   admin sign in so he knows which units are covered and can post the rest by hand. q = date queued, id = Buffer post id. */
+const BUFFER_Q = {};
+const bufNote = u => { const b = BUFFER_Q[u.id]; return b ? `📬 Queued in Buffer ${b.q}` : ""; };
 /* NSDFW stamp (Brandon Dec 8 2026, option 4): a red distressed rubber stamp that reads NSFW on its own, tilted, double border.
    A Spark yellow D is stamped on top between the S and the F, tilted the other way, 1.2 times the letter height, sized so it reads nsDfw. NSFW letters are spaced wider.
    Draws in a box starting at x,y with stamp height h and returns the box width. */
@@ -4447,7 +4467,7 @@ function nsdfwStamp(g, x, y, h){
   r = nsdfwRng(31); d.globalCompositeOperation = "destination-out"; for (let i = 0; i < 70; i++){ d.beginPath(); d.arc((r() - .5) * h, (r() - .5) * h, r() * h * 0.016, 0, 7); d.fill(); }
   const bw = w + h * 0.5, bh = h * 1.35;
   g.save(); g.translate(x + bw / 2, y + bh / 2); g.rotate(-7 * Math.PI / 180);
-  g.drawImage(L, -L.width / 2, -L.height / 2); g.globalAlpha = 0.72; g.drawImage(D, jx - D.width / 2, fs * 0.12 - D.height / 2); g.globalAlpha = 1; g.restore();
+  g.drawImage(L, -L.width / 2, -L.height / 2); g.globalAlpha = 0.72; g.drawImage(D, jx - D.width / 2, -D.height / 2); g.globalAlpha = 1; g.restore();
   return bw;
 }
 async function nsdfwImage(u, stamp = true){
