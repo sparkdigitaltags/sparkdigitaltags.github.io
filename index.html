@@ -1987,10 +1987,40 @@ function fmtOpen(bytes, w, u, m, fmt){
 /* Print this tag (Brandon Nov 14 2026). Signed in team members pull the real paper tag PDF from the Price Tags Drive folders.
    The printed tag shows the actual store price, even when the digital tag says Price Too Low to Display.
    No below MAP price is ever placed on the public page; the PDF only comes back to a signed in team member. */
+/* Rulebook check before any tag prints (Rebuild step 2, Brandon approved Dec 8 2026). The rules live in one place, /master/rules.json.
+   A tag that fails a blocking rule never prints for a store. An admin sees why and can print anyway. The same rules build the
+   daily exception list (tools/master_list.py, master/exceptions.csv). */
+let RULEBOOK = null, TG_OK = {};
+const rbLoad = () => RULEBOOK ? Promise.resolve(RULEBOOK) : fetch("/master/rules.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.json()).then(j => (RULEBOOK = j)).catch(() => null);
+function tagCheck(u){
+  const p = Number(String(u.now || "").replace(/[^0-9.]/g, "")) || 0, f = [], t = new Date().toISOString().slice(0, 10);
+  if (!p || u.maphide) f.push(u.maphide ? "Price is below MAP, so it can't print. Fix the price first." : "No price.");
+  if (!agingOk(u)) f.push("Not on today's aging report. It may be sold or transferred.");
+  const m = /^(\d+)\/(\d+)\/(\d{4})$/.exec(u.promo_end || ""), pe = m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : "";
+  if (u.pay && pe && pe < t) f.push(`Payment promo ended ${u.promo_end}.`);
+  if (p > 0 && p < 1500 && u.pay && !u.lease) f.push("Sheffield payment on a unit under $1,500.");
+  if (!u.photo) f.push("No photo.");
+  if (!String(u.warranty || "").trim()) f.push("No warranty line.");
+  return f;
+}
+async function tagGate(units, msg){
+  if (!units || !units.length) return [];
+  await rbLoad();
+  const now = Date.now(), bad = units.filter(u => !(TG_OK[u.id] > now - 60000) && tagCheck(u).length);
+  if (!bad.length) { units.forEach(u => TG_OK[u.id] = now); return units; }
+  const list = bad.slice(0, 12).map(u => `${u.brand} ${u.name}, unit ${u.unit} (${u.store}): ${tagCheck(u).join(" ")}`).join("\n") + (bad.length > 12 ? `\n...and ${bad.length - 12} more` : "");
+  if (isAdm() && window.confirm(`${bad.length} tag${bad.length === 1 ? "" : "s"} failed the rulebook check:\n\n${list}\n\nPrint ${bad.length === 1 ? "it" : "them"} anyway?`)) { units.forEach(u => TG_OK[u.id] = now); return units; }
+  const ok = units.filter(u => !bad.includes(u));
+  ok.forEach(u => TG_OK[u.id] = now);
+  if (msg) msg.textContent = `${bad.length} tag${bad.length === 1 ? "" : "s"} held back: ${bad.slice(0, 3).map(u => "unit " + u.unit + ", " + tagCheck(u)[0]).join(" ")}${bad.length > 3 ? " ..." : ""} Brandon gets the list to fix.`;
+  try { bad.forEach(u => track("step", {store: u.store, unit: u.unit, d: "taghold:" + tagCheck(u)[0].slice(0, 40), code: getCode()})); } catch(e){}
+  return ok;
+}
 async function printTag(u){
   const m = document.getElementById("lprintm"), w = window.open("", "_blank");
   if (w) w.document.write('<p style="font:16px system-ui;padding:20px">Getting the tag...</p>');
   m.textContent = "Getting the tag...";
+  if (!(await tagGate([u], m)).length) { try { if (w) w.close(); } catch(e){} return; }
   // Nov 17 2026: units with a DT built tag (tag bank) print straight from the DT, so new units never bounce back
   await tbLoad;
   if (TB[u.id]) {   // Nov 17 2026: open this unit's own tag PDF (front and back) straight from the DT, never bounce back
@@ -3381,7 +3411,7 @@ function pinchify(box, svg, onZ){
 
 /* Bulk print: merge the chosen tags into one PDF to print from a phone or computer. */
 async function bulkPrint(units, msg){
-  if (!units.length) return; msg.textContent = "Getting " + units.length + " tag" + (units.length === 1 ? "" : "s") + "...";
+  if (!units.length) return; units = await tagGate(units, msg); if (!units.length) return; msg.textContent = "Getting " + units.length + " tag" + (units.length === 1 ? "" : "s") + "...";
   if (!window.PDFLib) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
   const out = await PDFLib.PDFDocument.create(); let ok = 0, miss = [];
   for (const u of units) { msg.textContent = `Getting tag ${ok + miss.length + 1} of ${units.length}...`;
@@ -3568,6 +3598,7 @@ async function tbBytes(id){
 }
 async function sheetPrint(ids, msg, win0){
   ids = ids.filter(id => TB[id]); if (!ids.length) return;
+  { const okSet = new Set((await tagGate(ids.map(id => byId[id]).filter(Boolean), msg)).map(x => x.id)); ids = ids.filter(id => okSet.has(id) || !byId[id]); if (!ids.length) { try { if (win0) win0.close(); } catch(e){} return; } }
   const say = t => { if (msg) msg.textContent = t; };
   let win = win0 || null; try { if (!win) win = window.open("", "_blank"); if (win) win.document.write("<p style='font:18px system-ui;padding:24px'>Building your tags. This tab fills in when they're ready.</p>"); } catch(e){ win = null; }
   say("Building " + ids.length + " tag" + (ids.length === 1 ? "" : "s") + "...");
@@ -4330,6 +4361,19 @@ function fsuSellCard(units){
     if (document.getElementById("admsell") === box) show(N); } catch(e){} })();
 }
 
+/* Daily exception list (Rebuild step 2, Brandon Dec 8 2026): tags the rulebook holds back, from master/exceptions.json, built each
+   morning by tools/master_list.py. Follows the Spark Admin store filter. */
+function excCard(){
+  const box = document.getElementById("admexc"); if (!box) return;
+  fetch("/master/exceptions.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.json()).then(J => {
+    if (document.getElementById("admexc") !== box) return;
+    const S = admStores(), E = J.exceptions.filter(x => !S || S.includes(x.store)), WHY = {price:"No price or below MAP", stock:"Not on the aging report", promo:"Promo expired", sheffield_min:"Sheffield under $1,500", photo:"No photo", warranty:"No warranty"};
+    const by = {}; E.forEach(x => (by[x.rule] = by[x.rule] || []).push(x));
+    const sum = document.querySelector('details[data-fold="tagexc"] summary'); if (sum) sum.innerHTML = `🧾 Tags held back by the rulebook <small class="admmut">${E.length}</small>`;
+    box.innerHTML = `<p class="admmut" style="margin:0 0 8px">Built ${esc(J.meta.built)} from the ${esc(J.meta.aging_asof)} aging report. These units can't print until fixed. <a href="/master/exceptions.csv" target="_blank" rel="noopener">Download the full list</a> · <a href="/master/rules.json" target="_blank" rel="noopener">Rulebook</a></p>` +
+      (E.length ? Object.keys(by).map(k => `<details class="jask"><summary><b>${esc(WHY[k] || k)}</b> <span class="ux">${by[k].length}</span></summary><table class="fsutab"><tr><th>Unit</th><th>Location</th><th>Why</th></tr>${by[k].slice(0, 60).map(x => `<tr><td>${esc(x.brand + " " + x.name)}<small> Unit ${esc(x.unit)}</small></td><td>${esc(x.store)}</td><td>${esc(x.why)}</td></tr>`).join("")}</table>${by[k].length > 60 ? `<p class="admmut">${by[k].length - 60} more in the download.</p>` : ""}</details>`).join("") : `<p class="admmut">Nothing held back here. Every tag passes.</p>`);
+  }).catch(() => { box.innerHTML = `<p class="admmut">The exception list did not load.</p>`; });
+}
 /* Top 5 SPIFF units to post (Brandon Dec 8 2026). Global view across every door, whatever the store filter says.
    SPIFF counts only on the oldest unit of a model in its state. Brands off MAP (MAP off list) come first, then the biggest SPIFF,
    then the oldest unit. Each row opens an NSDFW post for aguyinfinance. */
@@ -4470,12 +4514,12 @@ function adminHome(){
       ${opts("mfg", all.filter(u => pass(u, "mfg")).map(u => u.m), "All manufacturers")}
       <select data-k="fire" aria-label="Fire Sale"><option value="">Fire Sale and regular</option><option value="fire" ${ADM.fire === "fire" ? "selected" : ""}>Fire Sale only</option><option value="reg" ${ADM.fire === "reg" ? "selected" : ""}>Regular only</option></select>
       ${Object.values(ADM).some(Boolean) ? `<button class="admclear" id="admx">Clear</button>` : ""}</div>
-    <div class="admnums big"><span><b>${units.length}</b> units</span><span><b>${units.filter(u => u.fire).length}</b> Fire Sale</span><span><b>${new Set(units.map(u => u.store)).size}</b> locations</span><span><b>${new Set(units.map(u => u.m)).size}</b> manufacturers</span></div></div>${nsdfwOk() ? `<section id="admtop5" class="admcard" style="margin:12px 0"></section>` : ""}${admFold("fsusell", "🔥 Fire Sale units to sell today", `<section id="admsell"></section>`)}${admFold("fsusold", "💰 Fire Sale units sold", `<section id="admfsu"><p class="admmut">Loading Fire Sale sales...</p></section>`)}${admFold("kid", "🙋 Who's using the DTs", `<section id="admkid"><p class="admmut">Loading who is using the DTs...</p></section>`)}<div id="todo"></div><div id="blk"></div>
+    <div class="admnums big"><span><b>${units.length}</b> units</span><span><b>${units.filter(u => u.fire).length}</b> Fire Sale</span><span><b>${new Set(units.map(u => u.store)).size}</b> locations</span><span><b>${new Set(units.map(u => u.m)).size}</b> manufacturers</span></div></div>${nsdfwOk() ? `<section id="admtop5" class="admcard" style="margin:12px 0"></section>` : ""}${admFold("fsusell", "🔥 Fire Sale units to sell today", `<section id="admsell"></section>`)}${admFold("tagexc", "🧾 Tags held back by the rulebook", `<section id="admexc"><p class="admmut">Loading the exception list...</p></section>`)}${admFold("fsusold", "💰 Fire Sale units sold", `<section id="admfsu"><p class="admmut">Loading Fire Sale sales...</p></section>`)}${admFold("kid", "🙋 Who's using the DTs", `<section id="admkid"><p class="admmut">Loading who is using the DTs...</p></section>`)}<div id="todo"></div><div id="blk"></div>
         <div id="admdash">${admFold("act", `📊 Spark DT Activity <small class="admmut"><a href="/dash/" target="_blank" rel="noopener">open full screen</a></small>`, `<iframe class="admdash" data-src="/dash/?embed=1" title="Spark DT Activity"></iframe>`)}</div>
     <h2>Locations</h2><div class="admgrid">${cards || `<p class="admmut">No locations match.</p>`}</div>
     <h2>Units ${units.length > 150 ? `<small class="admmut">(first 150 of ${units.length}, narrow the filters)</small>` : ""}</h2><ul class="admlist">${list || `<li class="admmut">No units match.</li>`}</ul>
     <p class="admmut" style="margin:18px 0;color:#bbb">Add this page to your home screen for the Spark Admin app. Signed in with all store access. <a href="#" id="admout">Sign out</a></p></div>`;
-  fsuSellCard(units); top5Card(); kidCard(); fsuSoldCard("admfsu", admStores());
+  fsuSellCard(units); top5Card(); kidCard(); fsuSoldCard("admfsu", admStores()); excCard();
   admFoldWire(app);
   app.querySelectorAll("select[data-k]").forEach(el => el.onchange = () => { ADM[el.dataset.k] = el.value; if (el.dataset.k === "dba" || el.dataset.k === "state") ADM.loc = ""; adminHome(); });
   const qi = document.getElementById("admq"); let t; qi.oninput = () => { clearTimeout(t); t = setTimeout(() => { ADM.q = qi.value; adminHome(); const n = document.getElementById("admq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300); };

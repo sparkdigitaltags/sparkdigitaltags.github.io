@@ -1,0 +1,31 @@
+{
+ "about": "Spark tag rulebook. One place for every rule. A new rule replaces the old one with a new start date; rules never stack. The app checks these before any tag prints, and tools/master_list.py builds the daily exception list from them.",
+ "updated": "2026-12-08",
+ "map_on_file": {
+  "Scag": "2027 dealer list, effective 10/1/2026",
+  "Hustler": "list effective 10/1/2025",
+  "Cub Cadet": "list effective 10/1/2025",
+  "ECHO": "2027 program, Retail column is MAP (Ryan Meadows, TOP Equipment)",
+  "Echo": "2027 program, Retail column is MAP (Ryan Meadows, TOP Equipment)",
+  "Shindaiwa": "2027 program, Retail column is MAP (Ryan Meadows, TOP Equipment)",
+  "Billy Goat": "2026 program, MSRP is MAP",
+  "STIHL": "SRP is MAP (whole goods MAP policy; exclusions effective 11/1/2026)",
+  "Stihl": "SRP is MAP (whole goods MAP policy; exclusions effective 11/1/2026)"
+ },
+ "map_guide_only": {"Exmark": "Exmark MAP covers parts and accessories only; CSP is a pricing guide, not MAP"},
+ "rules": [
+  {"id": "price", "start": "2026-12-03", "block": true, "text": "The tag shows a price. A unit priced below MAP cannot print until the price is fixed."},
+  {"id": "stock", "start": "2026-12-03", "block": true, "text": "The unit is on the latest daily aging report. A unit that left the report is sold or transferred and never gets a tag."},
+  {"id": "promo", "start": "2026-12-03", "block": true, "text": "A payment promo shown on the tag has not expired."},
+  {"id": "sheffield_min", "start": "2026-11-15", "block": true, "text": "Under $1,500 no Sheffield payment shows."},
+  {"id": "photo", "start": "2026-12-03", "block": true, "text": "The unit has an approved model photo."},
+  {"id": "warranty", "start": "2026-12-03", "block": true, "text": "The warranty line is filled in."},
+  {"id": "map", "start": "2026-12-03", "block": false, "text": "The price is MAP. Brands with no MAP list on file show the manufacturer website price, labeled MAP pending, until the official list arrives."},
+  {"id": "aging_fresh", "start": "2026-12-08", "block": false, "text": "The aging report behind the stock check is no more than 2 days old."}
+ ],
+ "open": [
+  "State disclosure check: waiting on the disclosure text for each state.",
+  "MAP pending website prices: not loaded yet for brands with no MAP list.",
+  "Sheffield $150 origination fee on tags: decision open since Dec 2."
+ ]
+}
