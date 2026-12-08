@@ -4340,7 +4340,7 @@ function top5Card(){
     const L = Object.values(OLD).filter(u => SP[u.id] > 0 && postPrice(u)).sort((a, b) => (mapLifted(b) - mapLifted(a)) || (SP[b.id] - SP[a.id]) || ((FIRE_AGE[b.id] || 0) - (FIRE_AGE[a.id] || 0))).slice(0, 5);
     box.innerHTML = `<div class="admrow"><b>📣 Top 5 SPIFF units to post today</b><span class="admmut">all doors</span></div>
       <p class="admmut" style="margin:6px 0">Off MAP brands first (Bad Boy holiday, STIHL RZ release, STIHL exclusions), then the biggest SPIFF. SPIFF only on the oldest unit of a model in the state. SPIFF stays team only, never in a post.</p>
-      ${L.length ? `<table class="fsutab"><tr><th>Unit</th><th>Location</th><th>Post price</th><th>SPIFF</th><th></th></tr>${L.map(u => `<tr><td><a href="#${esc(u.id)}">${esc(mfg(u.brand) + " " + u.name)}</a><small> Unit ${esc(u.unit)}${mapLifted(u) ? ` · <b style="color:#1F7A3A">off MAP</b>` : ""}</small></td><td>${esc(u.store)}</td><td>${esc(postPrice(u))}</td><td><b style="color:#1F7A3A">${money0(SP[u.id])}</b></td><td><button type="button" class="nsdfwb" data-id="${esc(u.id)}" title="Make the NSDFW post" style="cursor:pointer;position:relative;background:#fff;color:#C8102E;border:3px double #C8102E;border-radius:3px;padding:2px 10px;font:900 15px 'Archivo Black','Arial Black',Arial,sans-serif;transform:rotate(-4deg);white-space:nowrap">NSFW<span style="position:absolute;left:50%;top:-7px;transform:translateX(-50%) rotate(17deg);color:#F5B400;-webkit-text-stroke:1px #111;font-size:17px">D</span></button></td></tr>`).join("")}</table>` : `<p class="admmut">Loading SPIFFs...</p>`}`;
+      ${L.length ? `<table class="fsutab"><tr><th>Unit</th><th>Location</th><th>Post price</th><th>SPIFF</th><th></th></tr>${L.map(u => `<tr><td><a href="#${esc(u.id)}">${esc(mfg(u.brand) + " " + u.name)}</a><small> Unit ${esc(u.unit)}${mapLifted(u) ? ` · <b style="color:#1F7A3A">off MAP</b>` : ""}</small></td><td>${esc(u.store)}</td><td>${esc(postPrice(u))}</td><td><b style="color:#1F7A3A">${money0(SP[u.id])}</b></td><td><button type="button" class="nsdfwb" data-id="${esc(u.id)}" title="Make the NSDFW post" style="cursor:pointer;position:relative;background:#fff;color:#C8102E;border:3px double #C8102E;border-radius:3px;padding:2px 10px;letter-spacing:3px;font:900 15px 'Archivo Black','Arial Black',Arial,sans-serif;transform:rotate(-4deg);white-space:nowrap">NSFW<span style="position:absolute;left:50%;top:-7px;transform:translateX(-50%) rotate(17deg);color:#F5B400;-webkit-text-stroke:1px #111;font-size:20px;letter-spacing:0">D</span></button></td></tr>`).join("")}</table>` : `<p class="admmut">Loading SPIFFs...</p>`}`;
     box.querySelectorAll(".nsdfwb").forEach(b => b.onclick = () => nsdfwPost(byId[b.dataset.id]));
   };
   draw({});
@@ -4364,19 +4364,22 @@ function nsdfwCaption(u){
     `#NSDFW #DFW #${String(u.brand).replace(/[^A-Za-z0-9]/g, "")} #aguyinfinance`].filter(Boolean).join("\n");
 }
 /* NSDFW stamp (Brandon Dec 8 2026, option 4): a red distressed rubber stamp that reads NSFW on its own, tilted, double border.
-   A Spark yellow D is stamped on top between the S and the F, tilted the other way, sized so it reads nsDfw.
+   A Spark yellow D is stamped on top between the S and the F, tilted the other way, 1.2 times the letter height, sized so it reads nsDfw. NSFW letters are spaced wider.
    Draws in a box starting at x,y with stamp height h and returns the box width. */
 const NSDFW_RED = "#C8102E";
 function nsdfwRng(s){ return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 function nsdfwStamp(g, x, y, h){
-  const fs = h * 0.62, w = h * 3.2, F = `900 ${fs}px "Archivo Black","Arial Black",Arial,sans-serif`;
+  const fs = h * 0.62, sp = fs * 0.22, F = `900 ${fs}px "Archivo Black","Arial Black",Arial,sans-serif`;
+  // wider letter spacing on NSFW (Brandon Dec 8 2026); the stamp box grows to fit
+  const mq = document.createElement("canvas").getContext("2d"); mq.font = F; const lw = ["N","S","F","W"].map(t => mq.measureText(t).width);
+  const tw = lw.reduce((a, b) => a + b, 0) + sp * 3, w = Math.max(h * 3.2, tw + h * 0.9);
   const L = document.createElement("canvas"); L.width = Math.ceil(w * 1.3); L.height = Math.ceil(h * 1.6); const q = L.getContext("2d"); q.translate(L.width / 2, L.height / 2);
   q.strokeStyle = NSDFW_RED; q.lineWidth = h * 0.055; q.strokeRect(-w / 2, -h / 2, w, h); q.lineWidth = h * 0.024; q.strokeRect(-w / 2 + h * 0.11, -h / 2 + h * 0.11, w - h * 0.22, h - h * 0.22);
-  q.font = F; q.fillStyle = NSDFW_RED; q.textAlign = "center"; q.fillText("NSFW", 0, fs * 0.36);
-  const tw = q.measureText("NSFW").width, jx = -tw / 2 + q.measureText("NS").width;
+  q.font = F; q.fillStyle = NSDFW_RED; q.textAlign = "left"; let cx = -tw / 2, jx = 0;
+  ["N","S","F","W"].forEach((t, i) => { q.fillText(t, cx, fs * 0.36); cx += lw[i] + sp; if (i === 1) jx = cx - sp / 2; });
   let r = nsdfwRng(7); q.globalCompositeOperation = "destination-out"; for (let i = 0; i < w * h / 90; i++){ q.beginPath(); q.arc((r() - .5) * w * 1.1, (r() - .5) * h * 1.1, r() * h * 0.022, 0, 7); q.fill(); }
   const D = document.createElement("canvas"); D.width = D.height = Math.ceil(h * 1.6); const d = D.getContext("2d"); d.translate(D.width / 2, D.height / 2); d.rotate(17 * Math.PI / 180);
-  d.font = F; d.textAlign = "center"; d.lineJoin = "round"; d.lineWidth = fs * 0.12; d.strokeStyle = "#111"; d.strokeText("D", 0, fs * 0.36); d.fillStyle = "#F5B400"; d.fillText("D", 0, fs * 0.36);
+  const DF = fs * 1.2; d.font = `900 ${DF}px "Archivo Black","Arial Black",Arial,sans-serif`; d.textAlign = "center"; d.lineJoin = "round"; d.lineWidth = DF * 0.12; d.strokeStyle = "#111"; d.strokeText("D", 0, DF * 0.36); d.fillStyle = "#F5B400"; d.fillText("D", 0, DF * 0.36);
   r = nsdfwRng(31); d.globalCompositeOperation = "destination-out"; for (let i = 0; i < 70; i++){ d.beginPath(); d.arc((r() - .5) * h, (r() - .5) * h, r() * h * 0.016, 0, 7); d.fill(); }
   const bw = w + h * 0.5, bh = h * 1.35;
   g.save(); g.translate(x + bw / 2, y + bh / 2); g.rotate(-7 * Math.PI / 180);
