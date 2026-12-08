@@ -3658,6 +3658,9 @@ function homeBtn(){
   if (!b) { b = document.createElement("a"); b.id = "homebtn"; b.className = "backbtn homebtn"; document.body.appendChild(b); }
   // Every POV gets Home: customer, beta tester, ISR, BM, GM, DM, admin (Brandon Dec 3 2026). Hidden only where you already are home.
   if (typeof isDM === "function" && isDM()) { b.hidden = /^#dm$/i.test(location.hash); b.href = "#dm"; b.textContent = "⌂ Home"; b.setAttribute("aria-label", "My DM home"); a2hsBar(); return; }   // DMs go home to their DM page (Dec 3 2026)
+  // Spark Admin goes home to the all Spark view, not the last store it opened (Brandon Dec 8 2026). Picking a store in the Store box still takes Home there.
+  if (typeof isAdm === "function" && isAdm() && isAll()) { const vs = typeof viewStore === "function" ? viewStore() : "";
+    if (!vs) { b.hidden = /^#admin$/i.test(location.hash); b.href = "#admin"; b.textContent = "⌂ Home"; b.setAttribute("aria-label", "All of Spark"); a2hsBar(); return; } }
   if (here || (!st && /^#stores$/i.test(location.hash))) { b.hidden = true; a2hsBar(); return; }
   b.hidden = false; b.href = st ? "#store/" + slug(st) : "#stores"; b.textContent = "⌂ Home"; b.setAttribute("aria-label", st ? st + " store home page" : "Pick your store"); a2hsBar();
 }
@@ -4337,7 +4340,7 @@ function top5Card(){
     const L = Object.values(OLD).filter(u => SP[u.id] > 0 && postPrice(u)).sort((a, b) => (mapLifted(b) - mapLifted(a)) || (SP[b.id] - SP[a.id]) || ((FIRE_AGE[b.id] || 0) - (FIRE_AGE[a.id] || 0))).slice(0, 5);
     box.innerHTML = `<div class="admrow"><b>📣 Top 5 SPIFF units to post today</b><span class="admmut">all doors</span></div>
       <p class="admmut" style="margin:6px 0">Off MAP brands first (Bad Boy holiday, STIHL RZ release, STIHL exclusions), then the biggest SPIFF. SPIFF only on the oldest unit of a model in the state. SPIFF stays team only, never in a post.</p>
-      ${L.length ? `<table class="fsutab"><tr><th>Unit</th><th>Location</th><th>Post price</th><th>SPIFF</th><th></th></tr>${L.map(u => `<tr><td><a href="#${esc(u.id)}">${esc(mfg(u.brand) + " " + u.name)}</a><small> Unit ${esc(u.unit)}${mapLifted(u) ? ` · <b style="color:#1F7A3A">off MAP</b>` : ""}</small></td><td>${esc(u.store)}</td><td>${esc(postPrice(u))}</td><td><b style="color:#1F7A3A">${money0(SP[u.id])}</b></td><td><button type="button" class="admbtn nsdfwb" data-id="${esc(u.id)}" style="border:0;cursor:pointer;background:#D93A00;color:#fff">NSDFW post</button></td></tr>`).join("")}</table>` : `<p class="admmut">Loading SPIFFs...</p>`}`;
+      ${L.length ? `<table class="fsutab"><tr><th>Unit</th><th>Location</th><th>Post price</th><th>SPIFF</th><th></th></tr>${L.map(u => `<tr><td><a href="#${esc(u.id)}">${esc(mfg(u.brand) + " " + u.name)}</a><small> Unit ${esc(u.unit)}${mapLifted(u) ? ` · <b style="color:#1F7A3A">off MAP</b>` : ""}</small></td><td>${esc(u.store)}</td><td>${esc(postPrice(u))}</td><td><b style="color:#1F7A3A">${money0(SP[u.id])}</b></td><td><button type="button" class="nsdfwb" data-id="${esc(u.id)}" title="Make the NSDFW post" style="cursor:pointer;background:#fff;color:#FF585B;border:2px solid #FF585B;border-radius:7px;padding:3px 10px;font:500 15px 'Helvetica Neue',Helvetica,Arial,sans-serif;white-space:nowrap">ns<span style="display:inline-block;transform:rotate(-16deg);font-weight:800;margin:0 1px">d</span>fw</button></td></tr>`).join("")}</table>` : `<p class="admmut">Loading SPIFFs...</p>`}`;
     box.querySelectorAll(".nsdfwb").forEach(b => b.onclick = () => nsdfwPost(byId[b.dataset.id]));
   };
   draw({});
@@ -4360,15 +4363,29 @@ function nsdfwCaption(u){
     `I work for Spark Dealer Group: ${SPARK_URL}`,
     `#NSDFW #DFW #${String(u.brand).replace(/[^A-Za-z0-9]/g, "")} #aguyinfinance`].filter(Boolean).join("\n");
 }
+/* NSDFW stamp (Brandon Dec 8 2026): Reddit's nsfw sticker look, coral outline on white, lowercase letters, with the d tilted
+   so it stands out. Draws at x,y with height h on a canvas and returns the width. */
+const NSDFW_RED = "#FF585B";
+function nsdfwStamp(g, x, y, h){
+  const fs = h * 0.62, lw = Math.max(3, h * 0.07), pad = h * 0.34, F = `500 ${fs}px "Helvetica Neue",Helvetica,Arial,system-ui,sans-serif`;
+  g.save(); g.font = F; g.textBaseline = "alphabetic";
+  const a = g.measureText("ns").width, d = g.measureText("d").width, b = g.measureText("fw").width, gap = fs * 0.1;
+  const w = pad * 2 + a + d + b + gap * 2, base = y + h / 2 + fs * 0.36;
+  g.fillStyle = "#fff"; g.strokeStyle = NSDFW_RED; g.lineWidth = lw;
+  g.beginPath(); g.roundRect ? g.roundRect(x + lw / 2, y + lw / 2, w - lw, h - lw, h * 0.2) : g.rect(x, y, w, h); g.fill(); g.stroke();
+  g.fillStyle = NSDFW_RED; g.fillText("ns", x + pad, base);
+  const dx = x + pad + a + gap + d / 2, dy = base - fs * 0.36;
+  g.save(); g.translate(dx, dy); g.rotate(-18 * Math.PI / 180); g.font = `800 ${fs * 1.12}px "Helvetica Neue",Helvetica,Arial,system-ui,sans-serif`;
+  g.textAlign = "center"; g.fillText("d", 0, fs * 0.4); g.restore();
+  g.fillText("fw", x + pad + a + d + gap * 2, base); g.restore(); return w;
+}
 async function nsdfwImage(u){
   const c = document.createElement("canvas"); c.width = 1080; c.height = 1080; const g = c.getContext("2d");
   g.fillStyle = "#111"; g.fillRect(0, 0, 1080, 1080);
   if (u.photo) { try { const im = new Image(); im.crossOrigin = "anonymous"; im.src = DATA.photos[u.photo] || u.photo; await im.decode();
     const sc = Math.min(1080 / im.width, 700 / im.height); g.fillStyle = "#fff"; g.fillRect(0, 120, 1080, 700); g.drawImage(im, (1080 - im.width * sc) / 2, 120 + (700 - im.height * sc) / 2, im.width * sc, im.height * sc); } catch(e){} }
-  const pill = (x, y, t, fs) => { g.font = `900 ${fs}px system-ui,Arial`; const w = g.measureText(t).width + fs * 0.9, h = fs * 1.45; g.fillStyle = "#D93A00";
-    g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, h / 2) : g.rect(x, y, w, h); g.fill(); g.fillStyle = "#fff"; g.textBaseline = "middle"; g.fillText(t, x + fs * 0.45, y + h / 2 + 2); return w; };
-  pill(36, 30, "NSDFW", 50);
-  g.fillStyle = "#fff"; g.font = "700 34px system-ui,Arial"; g.textBaseline = "middle"; g.fillText(`${(u.dba || "LSM Outdoor Power")} ${u.store}`, 300, 66);
+  const sw = nsdfwStamp(g, 36, 22, 84);
+  g.fillStyle = "#fff"; g.font = "700 34px system-ui,Arial"; g.textBaseline = "middle"; g.fillText(`${(u.dba || "LSM Outdoor Power")} ${u.store}`, 36 + sw + 28, 64);
   g.fillStyle = "#111"; g.fillRect(0, 820, 1080, 260);
   g.fillStyle = "#fff"; g.font = "800 46px system-ui,Arial"; g.textBaseline = "alphabetic"; g.fillText(`${u.brand} ${u.name}`.slice(0, 40), 36, 885);
   const pp = postPrice(u), p = money(pp), sm = p >= 1500 && u.term ? shefMath(p, u.apr, u.term) : null;
@@ -4877,7 +4894,8 @@ function route(){
   if (/^beta$/i.test(h)) { window.scrollTo(0, 0); return betaPage(); }
   if (/^stores$/i.test(h)) { setManifest(""); window.scrollTo(0, 0); return storesPage(); }
   if (/^team$/i.test(h)) { window.scrollTo(0, 0); return teamPage(); }
-  if (!h && typeof isDM === "function" && isDM()) { location.replace("#dm"); return; }   // DMs land on their dashboard unless they scanned a tag (Brandon Dec 3 2026)
+  if (!h && typeof isDM === "function" && isDM()) { location.replace("#dm"); return; }
+  if (!h && isAdm() && isAll() && !viewStore()) { location.replace("#admin"); return; }   // Spark Admin opens on the all Spark view (Brandon Dec 8 2026)   // DMs land on their dashboard unless they scanned a tag (Brandon Dec 3 2026)
   if (/^dm$/i.test(h)) { const mf = document.getElementById("mf"); if (mf) mf.setAttribute("href", "/m/dm.webmanifest"); const t = document.getElementById("amt"); if (t) t.setAttribute("content", "Spark DM"); window.scrollTo(0, 0); return dmHome(); }
   if (/^sandbox$/i.test(h)) { window.scrollTo(0, 0); return sandboxPage(); }
   if (/^brief$/i.test(h)) { window.scrollTo(0, 0); return briefPage(); }
