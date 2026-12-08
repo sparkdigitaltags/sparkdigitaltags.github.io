@@ -1046,6 +1046,7 @@ function locShow(u, r){
     ${feat("hangprint") && HANG_PDF.includes(slug(u.store)) ? `<button class="ghost" id="lhangp" style="width:100%;margin-top:8px">Print QR hangers</button><div class="fine" style="margin:4px 0 0">PB01 to PB10. Print double sided, flip on the long edge.</div>` : ""}
     ${PRQ_ON[u.store] ? `<button class="ghost" id="lprq" style="width:100%;margin-top:8px">Request a price change</button>` : ""}
     ${r.name ? `<div class="locmeta">Signed in as ${esc(r.name)}</div>` : ""}`;
+  try { pchgNote(u); } catch(e){}
   const lm = document.getElementById("lmap");
   if (lm) lm.onclick = () => { const o = document.createElement("div"); o.className="full"; o.innerHTML = `<div class="locmap">${mapSvg(u.store, r.loc)}</div>`; o.onclick=()=>o.remove(); document.body.appendChild(o); };
   document.getElementById("lupd").onclick = () => locEdit(u, r);
@@ -3433,9 +3434,10 @@ async function todayPage(){
   const st = myStore() || (isAll() ? (sessionStorage.getItem("todayst") || "Colleyville") : "");
   const tags = await tagStat(st, true), pa = tags.filter(t => (t.st === "print" || t.st === "reprint") && !tqHide(st, t)), ch = pa.filter(tsChanged);
   const mm = feat("mm2") ? mmFeed(st) : [], mine = blockerList({}).filter(b => b.o.store === st), first = (chatAuth() || {}).name || "";
+  const pcs = (await pchgLoad()).filter(r => r.store === st && pcFresh(r, 1.5) && (r.kind === "price" || r.kind === "finance")), pcn = new Set(pcs.map(r => r.id)).size;
   app.innerHTML = `<article class="card"><div class="sect today"><h2>Today at ${esc(st)}</h2>${isAll() ? `<select id="tdst" style="padding:8px;margin-bottom:8px">${TX_STORES.filter(s => STORES.includes(s)).map(s => `<option ${s === st ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>` : ""}
     <p class="fine" style="margin-top:0">Do these in order. Tap any row to go there.${!FLAGS.today ? " <b>Testing: only you see this.</b>" : ""}</p>
-    <a class="tdrow ${ch.length ? "hot" : ""}" href="#store/${slug(st)}@tagq"><b>1. Print and swap tags</b><span>${ch.length} changed, ${pa.length - ch.length} new</span></a>
+    <a class="tdrow ${ch.length ? "hot" : ""}" href="#store/${slug(st)}@tagq"><b>1. Print and swap tags</b><span>${ch.length} changed, ${pa.length - ch.length} new${pcn ? `. ${pcn} price${pcn === 1 ? "" : "s"} changed since yesterday` : ""}</span></a>
     <a class="tdrow ${mine.length ? "hot" : ""}" href="#store/${slug(st)}@blkst"><b>2. Move First!</b><span>${mine.length ? mine.length + " old unit" + (mine.length === 1 ? "" : "s") + " blocking other stores" : "Nothing blocking"}</span></a>
     <a class="tdrow" href="#store/${slug(st)}@bfeed"><b>3. ${esc(label("money"))}</b><span>${mm.length} unit${mm.length === 1 ? "" : "s"} at your store pay a SPIFF</span></a>
     <a class="tdrow" href="#store/${slug(st)}"><b>4. ${esc(label("first5"))}</b><span>Finish your checklist</span></a>
@@ -3759,7 +3761,40 @@ function oldBanner(u){ document.getElementById("oldban")?.remove(); if (!getCode
 const TS = {};
 const TS_COMPLY = /\$49|warranty|compliance|\bMAP\b|^CHANGE/i;   // compliance changes never show a reason (Brandon Nov 15 2026)
 const tsChanged = t => t.st === "reprint" || /^CHANGE/.test(t.reason || "") || TS_COMPLY.test(t.reason || "");
-const tsReason = t => TS_COMPLY.test(t.reason || "") ? "" : (t.reason || "");
+/* Dec 8 2026 (Brandon): reasons show again. The Nov 15 rule hid any reason that mentioned $49, warranty, compliance or MAP.
+   Now the team sees why every tag changed. MAP still wins on the price itself: MAP hidden units say so. */
+const tsReason = t => String(t.reason || "").replace(/^CHANGE[D]?\s*[:.\-]?\s*/i, "").trim();
+/* Price change heads up (Brandon Dec 8 2026). master/price_changes.json is built by tools/price_changes.py after each DT data
+   sync: one row per price, payment, financing, Fire Sale or MAP change, plus new units and units taken off the DT.
+   Team only: the note sits under Print this tag, Tags to print shows the reason, and Today counts the changes. */
+let PCHG = null, PCHG_BY = {};
+const pchgLoad = () => PCHG || (PCHG = fetch("/master/price_changes.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.json())
+  .then(j => { (j.changes || []).forEach(r => { const o = PCHG_BY[r.id]; if (!o || r.d >= o.d) PCHG_BY[r.id] = r; }); return j.changes || []; }).catch(() => []));
+const pcDay = d => { const x = new Date(d + "T12:00:00"); return x.toLocaleDateString("en-US", {month:"short", day:"numeric"}); };
+const pcFresh = (r, days) => r && (Date.now() - new Date(r.d + "T12:00:00").getTime()) < (days || 14) * 864e5;
+async function pcDec(blob){ if (!blob) return null; const t = await teamPrice({enc:blob}); return t; }
+/* Returns {r, from, to, pfrom, pto} with the team prices filled in, or null when nothing real changed. */
+async function pchgFor(u){
+  await pchgLoad(); const r = PCHG_BY[u.id]; if (!pcFresh(r) || r.kind === "off") return null;
+  let from = r.from, to = r.to, pfrom = r.pfrom, pto = r.pto;
+  if (r.encFrom || r.encTo) { const a = await pcDec(r.encFrom), b = await pcDec(r.encTo);
+    if (a) { from = a.now || from; pfrom = a.pay || pfrom; } if (b) { to = b.now || to; pto = b.pay || pto; }
+    if (r.kind === "hidden" && (!a || !b || (a.now === b.now && a.pay === b.pay))) return null; }
+  return {r, from, to, pfrom, pto};
+}
+const pcWhy = x => { const r = PCHG_BY[x.id]; return !pcFresh(r, 7) || r.kind === "off" ? "" : r.kind === "new" ? "New unit" : r.why; };
+async function pchgNote(u){
+  document.getElementById("pcnote")?.remove();
+  if (!getCode()) return; const c = await pchgFor(u); if (!c) return;
+  if (decodeURIComponent(location.hash.slice(1)).split("@")[0] !== u.id) return;
+  const b = document.getElementById("lprint"); if (!b) return;
+  const {r} = c, hid = r.hidden || u.maphide, n = document.createElement("div"); n.id = "pcnote"; n.className = "tsnote pcnote";
+  const pr = r.kind === "new" ? `New on the DT ${pcDay(r.d)}${c.to ? ": " + esc(c.to) : ""}${c.pto ? ", " + esc(c.pto) + "/mo" : ""}`
+    : r.kind === "finance" ? `Payment changed ${pcDay(r.d)}: ${esc(c.pfrom || "?")} → ${esc(c.pto || "?")} a month`
+    : `Price changed ${pcDay(r.d)}: ${esc(c.from || "?")} → ${esc(c.to || "?")}${c.pto && c.pfrom !== c.pto ? ` (${esc(c.pto)}/mo)` : ""}`;
+  n.innerHTML = `<b>${pr}</b><span>Why: ${esc(r.why)}</span>${hid ? `<span><b style="display:inline;color:#C8102E">MAP:</b> this price is below MAP. Show it in the store only. Never post, text or email it.</span>` : ""}<span>Team only. Customers never see this note.</span>`;
+  document.getElementById("pcnote")?.remove(); (document.getElementById("tsnote") || b).after(n);
+}
 async function tagStat(st, force){
   const c = TS[st]; if (!force && c && Date.now() - c.at < 60000) return c.tags;
   if (!getCode()) return [];
@@ -3798,10 +3833,12 @@ async function printGlow(u){
   if (!r || r.st === "done") return;
   const n = document.createElement("div"); n.id = "tsnote"; n.className = "tsnote";
   if (r.st === "print" || r.st === "reprint") { const ch = tsChanged(r); b.classList.add("breathe"); b.classList.toggle("changed", ch); n.classList.toggle("changed", ch);
-    n.innerHTML = ch ? `<b>⚠ CHANGED TAG. Print first.</b><span>Take the old tag off the unit and hang this one.</span>` : `<b>New tag ready to print</b>${tsReason(r) ? `<span>${esc(tsReason(r))}</span>` : ""}`;
+    await pchgLoad(); const pw = pcWhy(u), why = pw || tsReason(r);
+    n.innerHTML = ch ? `<b>⚠ CHANGED TAG. Print first.</b>${why && !pw ? `<span>Why: ${esc(why)}</span>` : ""}<span>Take the old tag off the unit and hang this one.</span>` : `<b>New tag ready to print</b>${why ? `<span>${esc(why)}</span>` : ""}`;
     if (!sessionStorage.getItem("pg_" + u.id)) { sessionStorage.setItem("pg_" + u.id, "1"); setTimeout(() => b.scrollIntoView({behavior:"smooth", block:"center"}), 400); } }
   else if (r.st === "place") n.innerHTML = `<b>Printed${r.pby ? " by " + esc(r.pby) : ""}. Is it on the unit?</b><button type="button" class="copy tsplace">✓ It's on the unit</button>`;
-  b.after(n);
+  if (decodeURIComponent(location.hash.slice(1)).split("@")[0] !== u.id) return;
+  document.getElementById("tsnote")?.remove(); b.after(n);
   const pb = n.querySelector(".tsplace"); if (pb) pb.onclick = async () => { pb.disabled = true; pb.textContent = "Saving...";
     try { await api({action:"placed", store:u.store, unit:u.unit, pin:getPin(u.store) || "", code:getCode()}); await tagStat(u.store, true); n.innerHTML = "<b>Done. Thanks!</b>"; } catch(e){ pb.disabled = false; pb.textContent = "✓ It's on the unit"; } };
 }
@@ -3810,6 +3847,7 @@ async function tagQ(st){
   const box = document.getElementById("tagq"); if (!box) return;
   if (!feat("tagtrack") || !getCode() || !tagsOk() || !(isAll() || getPin(st))) { box.innerHTML = ""; return; }
   if (!box.innerHTML) box.innerHTML = `<div class="top3 tq"><div class="t3h">Tags to print</div><div class="t3s">Loading...</div></div>`;
+  try { await pchgLoad(); } catch(e){}
   const all = (await tagStat(st, true)).filter(t => !tqHide(st, t)), U = t => DATA.units.find(x => x.store === st && String(x.unit) === t.unit);
   try { await tbLoad; } catch(e){}
   const F = box._F || (box._F = {br:"", kind:"", cat:"", fire:"", show:""}), sel = box._S || (box._S = new Set()), every = F.show === "all";   // Nov 20 2026 (Richard, Lewisville): Every tag lets him reprint any tag, Fire Sale or regular
@@ -3822,7 +3860,7 @@ async function tagQ(st){
   const brands = [...new Map(base.map(r => r.x).map(x => [x.brand.toLowerCase(), x.brand])).values()].sort();
   const cats = ["Zero turn", "Stander", "Walk behind", "Rider", "Handheld", "UTV", "Other"].filter(c => base.some(r => cat(r.x) === c));
   const opt = (k, list, lab) => `<select data-tf="${k}" aria-label="${lab}"><option value="">${lab}</option>${list.map(([v, t]) => `<option value="${esc(v)}" ${F[k] === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
-  const row = ({t, x}) => `<li><input type="checkbox" data-u="${esc(t.unit)}" ${sel.has(t.unit) ? "checked" : ""} aria-label="Select ${esc(x.model)}"><a href="#${esc(x.id)}@lprint"><span class="ub">${esc(brAb(x.brand))}</span><span class="um">${esc(x.model || x.name)}</span>${x.fire ? `<span class="ux">Fire Sale</span>` : ""}<span class="tqr">${esc(every ? cat(x) : t.st === "place" ? "Put it on the unit" : tsReason(t))}</span>${x.serial ? `<span class="us">SN ${esc(sn4(x))}</span>` : ""}</a></li>`;
+  const row = ({t, x}) => `<li><input type="checkbox" data-u="${esc(t.unit)}" ${sel.has(t.unit) ? "checked" : ""} aria-label="Select ${esc(x.model)}"><a href="#${esc(x.id)}@lprint"><span class="ub">${esc(brAb(x.brand))}</span><span class="um">${esc(x.model || x.name)}</span>${x.fire ? `<span class="ux">Fire Sale</span>` : ""}<span class="tqr">${esc(every ? cat(x) : t.st === "place" ? "Put it on the unit" : (pcWhy(x) || tsReason(t)))}</span>${x.serial ? `<span class="us">SN ${esc(sn4(x))}</span>` : ""}</a></li>`;
   const printable = every ? rows : [...ch, ...nw];
   box.innerHTML = `<div class="top3 tq"><div class="t3h">Tags to print</div><div class="t3s">Tap a unit to print one, or check several and print them together. When it's hanging on the unit, tap It's on the unit. Already hung one from a Drive printout? Check it and tap Already on the unit.${!FLAGS.tagtrack ? " <b>Testing: only you see this.</b>" : ""}</div>
     <div class="tqbar">${opt("show", [["all", "Every tag (reprint any)"]], "Need to print")}${opt("fire", [["y", "Fire Sale tags"], ["n", "Regular tags"]], "Fire Sale and regular")}${opt("br", brands.map(b => [b, b]), "All brands")}${opt("cat", cats.map(c => [c, c]), "All types")}${every ? "" : opt("kind", [["changed", "Changed"], ["new", "New"], ["place", "Not on the unit yet"]], "All tags")}</div>
