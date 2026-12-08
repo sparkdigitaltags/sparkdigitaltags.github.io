@@ -2329,7 +2329,7 @@ function leadInit(u){
       if (pref === "Email" && !email) { m.textContent = "Add your email so we can reach you that way."; return; }
       if (!document.getElementById("lc").checked) { m.textContent = "Please check the box so we're allowed to contact you."; return; }
       m.textContent = "Sending...";
-      try { const r = await fetch(LOC_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:new URLSearchParams({action:"lead", store:u.store, unit:u.unit, model:(u.brand + " " + u.model).trim() + (SRC === "nsdfw" ? " (from NSDFW post)" : SRC ? " (from " + SRC + " link)" : ""), biz, name, phone, email, pref, consent:"1", sid:SID, test:tst ? "1" : "", tcode:tst ? realCode() : ""}).toString()}).then(x => x.json());   // POST keeps the customer's details out of the web address
+      try { const r = await fetch(LOC_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:new URLSearchParams({action:"lead", store:u.store, unit:u.unit, model:(u.brand + " " + u.model).trim() + (/^nsdfw/.test(SRC) ? " (from NSDFW post" + (SRC.length > 6 ? ", Page " + SRC.slice(6) : "") + ")" : SRC ? " (from " + SRC + " link)" : ""), biz, name, phone, email, pref, consent:"1", sid:SID, test:tst ? "1" : "", tcode:tst ? realCode() : ""}).toString()}).then(x => x.json());   // POST keeps the customer's details out of the web address
         if (r.ok) box.innerHTML = LEAD_THANKS[u.store] ? leadThanks(u, biz, name, pref)
           : `<h2>Got it, thanks ${esc(name.split(" ")[0])}</h2><p class="fine" style="margin:0">The ${esc(u.store)} team will reach out soon about this unit.</p>`;
         else m.textContent = r.error === "busy" ? "We're getting a lot of requests. Please ask any team member or call the store." : "That didn't go through. Please check your info and try again.";
@@ -4447,9 +4447,14 @@ function top5Card(){
    prequalify button. Personal posts carry the link in the caption; Page posts by High Impact use a call to action button. */
 function prequalFor(u){ const L = (DATA.lenders || {})[u.store] || []; const pick = money(postPrice(u)) < 1500 ? (L.find(x => x.k === "koalafi") || L.find(x => x.k === "terrace")) : L.find(x => x.k === "sheffield");
   return pick ? {k: pick.k, label: pick.k === "sheffield" ? "Prequalify now" : "Apply now", url: pick.url.replace("source=qr", "source=web")} : null; }
-function nsdfwCaption(u, P){
-  const ns = !P || P.stamp === "nsdfw";
-  const pp = postPrice(u), p = money(pp), pq = prequalFor(u), sm = p >= 1500 && u.term ? shefMath(p, u.apr, u.term) : null;
+/* Footprint (Brandon Dec 8 2026): every NSDFW link says which Page the click came from. The hold link carries s=nsdfw_<page code>,
+   and the prequalify link runs through /go/, which logs store, unit, lender and the Page code before it forwards to the lender. */
+const nsSrc = P => "nsdfw" + (P && P.src ? "_" + P.src : "");
+function nsPrequal(u, P){ const pq = prequalFor(u); if (!pq) return null; const l = {sheffield: "sh", koalafi: "ko", terrace: "te"}[pq.k]; if (!l) return pq;
+  return Object.assign({}, pq, {url: SHARE_BASE + "go/?" + new URLSearchParams({l, s: String(u.store).toLowerCase().replace(/[^a-z]/g, ""), u: u.unit, t: nsSrc(P)})}); }
+function nsdfwCaption(u, P, o){
+  const ns = !P || P.stamp === "nsdfw"; o = o || {};
+  const pp = postPrice(u), p = money(pp), pq = ns ? nsPrequal(u, P) : prequalFor(u), sm = p >= 1500 && u.term ? shefMath(p, u.apr, u.term) : null;
   // NSDFW = New Sales in DFW (Brandon Dec 8 2026). The pitch line targets commercial or residential buyers by unit.
   const com = (typeof isCom === "function" && isCom(u)) || money(postPrice(u)) >= 9000;   // pro zero turns that the spec text does not call commercial
   return [ns ? `NSDFW (New Sales in DFW) 🔥 ${u.brand} ${u.name}` : `🔥 ${u.brand} ${u.name}`,
@@ -4458,10 +4463,11 @@ function nsdfwCaption(u, P){
     sm ? `$0 down, ${usd(sm.pmt)}/mo for ${u.term} months at ${rateTxt(u, p)}${u.promo_end ? ", offer ends " + u.promo_end : ""}. Includes the $150 origination fee. Sheffield Financial, on approved credit.` : `Lease to own available. Not a loan, approval not guaranteed.`,
     // NSDFW posts come from a Page run outside the company (Brandon Dec 8 2026): no store name, no Spark name. The FTC still needs the
     // poster's tie to the seller disclosed, so the post says it in plain words without naming the company.
-    ns ? `👉 Hold this unit before it's gone: ${shareLink(u, "nsdfw")}` : "",
+    ns ? `👉 Hold this unit before it's gone: ${shareLink(u, nsSrc(P))}` : "",
     pq ? `${ns ? "✅ " : ""}${pq.label}: ${pq.url}` : "",
     ns ? `💬 Or message this Page "NSDFW" and I'll get you the details.` : `See it: ${shareLink(u, "fb")}`,
-    ns ? `Ad. I work for the dealer selling this unit.` : `I work for Spark Dealer Group: ${SPARK_URL}`,
+    // Disclosure is a choice on NSDFW posts (Brandon Dec 8 2026): on by default, never required.
+    ns ? (o.disc === false ? "" : `Ad. I work for the dealer selling this unit.`) : `I work for Spark Dealer Group: ${SPARK_URL}`,
     `${ns ? "#NSDFW #NewSalesInDFW " + (com ? "#LawnCareBusiness " : "#YardWork ") : ""}#DFW #${String(u.brand).replace(/[^A-Za-z0-9]/g, "")}${P ? " #" + P.k : ""}`].filter(Boolean).join("\n");
 }
 /* Post as (Brandon Dec 8 2026): Facebook Pages Brandon can post a unit as from the DT, each with its own persona.
@@ -4469,14 +4475,14 @@ function nsdfwCaption(u, P){
    page: the Page's Facebook link. pageId: the Page ID from Meta Business Suite, when known, so Open Facebook lands on that Page's composer.
    Add a Page by adding a line here. */
 const POST_AS = [
-  {k: "aguyinfinance", n: "aguyinfinance", sub: "NSDFW, New Sales in DFW", stamp: "nsdfw", page: "", pageId: ""}
+  {k: "aguyinfinance", n: "aguyinfinance", sub: "NSDFW, New Sales in DFW", stamp: "nsdfw", src: "agif", page: "", pageId: ""}
 ];
 const personaOpenUrl = P => P && P.pageId ? `https://business.facebook.com/latest/composer?asset_id=${encodeURIComponent(P.pageId)}` : (P && P.page) || "https://business.facebook.com/latest/composer";
 /* Customers who tap an NSDFW post land on the DT with ?s=nsdfw (Brandon Dec 8 2026). Show a welcome strip with the
    prequalify button and Hold this unit, so the click turns into a lead the store can work. */
 function nsdfwBanner(u){
-  if (SRC !== "nsdfw" || document.getElementById("nsban")) return;
-  const pq = prequalFor(u), d = document.createElement("div"); d.id = "nsban";
+  if (!/^nsdfw/.test(SRC) || document.getElementById("nsban")) return;
+  const pq = nsPrequal(u, {src: SRC.slice(6)}), d = document.createElement("div"); d.id = "nsban";
   d.style.cssText = "margin:10px auto;max-width:720px;background:#111;color:#fff;border:2px solid #C8102E;border-radius:12px;padding:12px 14px;font:15px system-ui";
   d.innerHTML = `<b style="color:#F5B400">NSDFW: New Sales in DFW</b><div style="margin:4px 0 10px">You found this deal on A Guy in Finance. This unit only, while it lasts.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${pq ? `<a href="${esc(pq.url)}" target="_blank" rel="noopener" style="flex:1;min-width:140px;text-align:center;padding:10px;border-radius:9px;background:${pq.k === "sheffield" ? "#1F7A3A" : "#2B59C3"};color:#fff;font-weight:800;text-decoration:none">${esc(pq.label)}</a>` : ""}
@@ -4531,17 +4537,19 @@ async function nsdfwImage(u, stamp = true){
 }
 async function nsdfwPost(u, P){
   if (!u || !nsdfwOk()) return; P = P || POST_AS[0]; const ns = P.stamp === "nsdfw"; document.getElementById("nsdfwm")?.remove();
-  const cap = nsdfwCaption(u, P), pq = prequalFor(u), m = document.createElement("div"); m.id = "nsdfwm";
+  let disc = ls.get("nsdisc") !== "0"; const cap = nsdfwCaption(u, P, {disc}), pq = ns ? nsPrequal(u, P) : prequalFor(u), m = document.createElement("div"); m.id = "nsdfwm";
   m.style.cssText = "position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);overflow:auto;padding:16px";
   m.innerHTML = `<div style="max-width:520px;margin:0 auto;background:#fff;border-radius:14px;padding:14px;font:15px system-ui">
     <div style="display:flex;justify-content:space-between;align-items:center"><b>Post as ${esc(P.n)}${ns ? ", NSDFW" : ""}</b><button type="button" id="nsx" style="border:0;background:#eee;border-radius:8px;padding:6px 10px">Close</button></div>
     <div id="nsimg" style="margin:10px 0"></div>
+    ${ns ? `<label style="display:flex;gap:6px;align-items:center;margin:4px 0;font-size:13px"><input type="checkbox" id="nsdisc" ${disc ? "checked" : ""}> Add the disclosure line (Ad. I work for the dealer selling this unit.)</label>` : ""}
     <textarea id="nscap" rows="9" style="width:100%;box-sizing:border-box;font:14px system-ui">${esc(cap)}</textarea>
     ${pq ? `<a href="${esc(pq.url)}" target="_blank" rel="noopener" style="display:block;text-align:center;margin:8px 0;padding:12px;border-radius:10px;background:${pq.k === "sheffield" ? "#1F7A3A" : "#2B59C3"};color:#fff;font-weight:800;text-decoration:none">${esc(pq.label)} (button customers see)</a>` : ""}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="nscp" class="admbtn" style="border:0">Copy caption</button><button type="button" id="nsdl" class="admbtn" style="border:0">Download image</button><a class="admbtn" href="${esc(personaOpenUrl(P))}" target="_blank" rel="noopener">Open ${esc(P.n)} on Facebook</a></div>
     <p class="admmut" style="font-size:12px">Personal profile posts can't show a real button, so the prequalify link sits in the caption. Page posts from High Impact can use Facebook's call to action button with the same link.</p></div>`;
   document.body.appendChild(m);
   m.querySelector("#nsx").onclick = () => m.remove();
+  const dc = m.querySelector("#nsdisc"); if (dc) dc.onchange = () => { disc = dc.checked; ls.set("nsdisc", disc ? "1" : "0"); m.querySelector("#nscap").value = nsdfwCaption(u, P, {disc}); };
   m.querySelector("#nscp").onclick = async () => { try { await navigator.clipboard.writeText(m.querySelector("#nscap").value); m.querySelector("#nscp").textContent = "Copied"; } catch(e){} };
   const cv = await nsdfwImage(u, ns); cv.style.cssText = "width:100%;border-radius:10px"; m.querySelector("#nsimg").appendChild(cv);
   m.querySelector("#nsdl").onclick = () => { const a = document.createElement("a"); a.download = `${ns ? "NSDFW" : P.k}_${u.store}_${u.unit}.png`.replace(/\s+/g, ""); try { a.href = cv.toDataURL("image/png"); a.click(); } catch(e){} };
