@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Spark</title>
+<meta name="apple-mobile-web-app-title" content="Spark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Spark">
+<meta name="theme-color" content="#16181d">
+<link rel="manifest" href="/spark/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/m/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/m/icon-192.png">
+<style>
+/* One Spark app: Digital Tags, Compare and Lender Launch as tabs. Each tab keeps its own sign in, so nobody gets access they did not already have. */
+:root{--ink:#16181d;--mute:#6b7280;--line:#e5e7eb;--brand:#e8590c;--bg:#f4f5f7}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.shell{display:flex;flex-direction:column;height:100%;height:100dvh}
+.view{flex:1;position:relative;overflow:hidden}
+.view iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.pane{position:absolute;inset:0;overflow:auto;padding:20px 16px 24px;display:none}
+.pane.on{display:block}
+.box{max-width:480px;margin:0 auto}
+.hero{background:var(--ink);color:#fff;border-radius:16px;padding:18px 16px;display:flex;gap:14px;align-items:center}
+.hero img{width:56px;height:56px;border-radius:14px;background:#fff}
+.hero b{display:block;font-size:20px}.hero span{color:#c7cad1;font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.card p{margin:0 0 6px;color:var(--mute);font-size:14px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-size:16px;font-weight:700;background:var(--brand);color:#fff;text-align:center;text-decoration:none;cursor:pointer;margin-top:10px}
+.btn.g{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.who .btn{margin:0;font-size:15px;padding:12px}
+nav{display:flex;background:#16181d;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));gap:4px}
+nav button{flex:1;border:0;background:none;color:#9aa0aa;font:inherit;font-size:12px;font-weight:700;padding:6px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+nav button img{width:26px;height:26px;border-radius:7px;background:#fff;opacity:.75}
+nav button.on{color:#fff;background:#2a2e36}nav button.on img{opacity:1}
+.back{position:absolute;bottom:10px;right:10px;z-index:2;border:0;border-radius:999px;background:rgba(22,24,29,.85);color:#fff;font:inherit;font-size:12px;font-weight:700;padding:7px 12px;cursor:pointer;display:none}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="view" id="view">
+    <iframe id="f-dt" title="Digital Tags" hidden></iframe>
+    <iframe id="f-ll" title="Lender Launch" hidden></iframe>
+    <button class="back" id="llBack">Switch view</button>
+    <div class="pane" id="p-cmp"><div class="box">
+      <div class="hero"><img src="/m/cmp-192.png" alt=""><div><b>Spark Compare</b><span>Like models across the brands we carry</span></div></div>
+      <div class="card"><p>Compare opens in your Claude sign in, the same as before. Only people it is shared with can open it.</p>
+      <a class="btn" href="https://claude.ai/artifact/X4CErCTfqRBu6fyKaLr7Wu" target="_blank" rel="noopener">Open Spark Compare</a></div>
+    </div></div>
+    <div class="pane" id="p-ll"><div class="box">
+      <div class="hero"><img src="/m/sll-192.png" alt=""><div><b>Lender Launch</b><span>Where every store stands with our lenders</span></div></div>
+      <div class="card"><p>Brandon and editors: the full Lender Launch app opens in your Claude sign in.</p>
+      <a class="btn" href="https://claude.ai/artifact/XekvMYRKGwW58Nk8qEoG3d" target="_blank" rel="noopener">Open Lender Launch</a></div>
+      <div class="card"><p>Have your own Lender Status view? Pick it. It asks for the same code as before.</p>
+      <div class="who"><button class="btn g" data-ll="/sll-justin/">Justin</button><button class="btn g" data-ll="/jon/">Jon</button><button class="btn g" data-ll="/sll-azure/">Azure</button><button class="btn g" data-ll="/sll-trey/">Trey</button></div></div>
+    </div></div>
+  </div>
+  <nav id="tabs">
+    <button data-t="dt"><img src="/m/dt-192.png" alt="">Digital Tags</button>
+    <button data-t="cmp"><img src="/m/cmp-192.png" alt="">Compare</button>
+    <button data-t="ll"><img src="/m/sll-192.png" alt="">Lender Launch</button>
+  </nav>
+</div>
+<script>
+{
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const VIEWS={"/sll-justin/":"sll_justin_k","/jon/":"sll_jon_k","/sll-azure/":"sll_azure_k","/sll-trey/":"sll_trey_k"};
+const fdt=document.getElementById("f-dt"),fll=document.getElementById("f-ll"),back=document.getElementById("llBack");
+function llView(){let v=ls.get("spark_ll_view");if(v&&VIEWS[v])return v;for(const p in VIEWS)if(ls.get(VIEWS[p]))return p;return ""}
+function show(t){
+  if(!["dt","cmp","ll"].includes(t))t="dt";ls.set("spark_tab",t);
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  fdt.hidden=t!=="dt";if(t==="dt"&&!fdt.src)fdt.src="/#admin";
+  document.getElementById("p-cmp").classList.toggle("on",t==="cmp");
+  const v=t==="ll"?llView():"";
+  fll.hidden=!(t==="ll"&&v);back.style.display=t==="ll"&&v?"block":"none";
+  if(t==="ll"&&v&&fll.getAttribute("src")!==v)fll.src=v;
+  document.getElementById("p-ll").classList.toggle("on",t==="ll"&&!v);
+  try{history.replaceState(null,"","#"+t)}catch(e){}
+}
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b)show(b.dataset.t)});
+document.getElementById("p-ll").addEventListener("click",e=>{const b=e.target.closest("[data-ll]");if(!b)return;ls.set("spark_ll_view",b.dataset.ll);show("ll")});
+back.onclick=()=>{ls.del("spark_ll_view");for(const p in VIEWS)ls.del(VIEWS[p]);fll.removeAttribute("src");show("ll")};
+show((location.hash.slice(1)||ls.get("spark_tab")||"dt"));
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/spark/sw.js",{scope:"/spark/"}).catch(()=>{});
+}
+</script>
+</body>
+</html>

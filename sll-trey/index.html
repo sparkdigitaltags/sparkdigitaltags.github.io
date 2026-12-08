@@ -104,7 +104,7 @@ const android=/Android/.test(ua),samsung=/SamsungBrowser/.test(ua),inapp=/; wv\)
 const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 const inst=document.getElementById("inst"),go=document.getElementById("go"),imsg=document.getElementById("imsg");
 let deferred=null,waiting=false;
-if(!standalone)inst.style.display="block";
+if(!standalone&&window.top===window)inst.style.display="block";
 function help(x){const el=document.getElementById("help");el.innerHTML=x;el.style.display="block"}
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;if(waiting){waiting=false;go.textContent="Install app";fire()}});
 addEventListener("appinstalled",()=>{imsg.textContent="Installed. Look for the Spark icon.";go.style.display="none";document.getElementById("help").style.display="none"});
