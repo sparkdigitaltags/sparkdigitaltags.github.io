@@ -10,27 +10,12 @@
    "sent": "12/6/2026",
    "note": "New ACH Authorization from no-reply@koalafi.com (12/6). Needs the Koalafi dealer login to sign; Brandon is sending it.",
    "after": "Koalafi turns on funding to the store bank account."
-  },
-  {
-   "lender": "Sheffield",
-   "doc": "Direct Deposit Authorization (ATS, LSM, MINC, TAY)",
-   "stores": [
-    "ATS",
-    "LSM",
-    "MINC",
-    "TAY"
-   ],
-   "via": "PandaDoc",
-   "sent": "12/8/2026",
-   "note": "Bank account consolidation. One packet, 4 forms: ATS x1622, LSM x7304, MINC x4217, TAY x4357. Jon signs and dates pages 1, 5, 9 and 13.",
-   "after": "Brandon sends the signed packet to Vernette Barnes at Sheffield.",
-   "lk": "/udgxil0SiqnLqvxD7wtsdamym92Cw/74fiKu+bQkcN5EOcrQ+SBYAmqyK4BmC8UQWW8oMVC6ZYHWo/WXefZDvQs+ppV+FGB1bn+9ZI3ekFLDxKfyjsIl34="
   }
  ],
- "sig": "90922687c3085b2ff99b6232bafb13fcb9a90c1e1f88d2641d6da23135f5286a",
+ "sig": "b45dfbb072f874c2f4965921626267c086d72fcf6c7fa3801b7df3606964a3e0",
  "kdf": {
-  "salt": "ZgcGRspI3jlb//dfIwZu6w==",
+  "salt": "d6hUwbIIklUyici9jULc6g==",
   "iter": 200000
  },
- "updated": "12/8/2026 12:07 PM"
+ "updated": "12/8/2026 1:06 PM"
 }
