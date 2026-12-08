@@ -4340,7 +4340,7 @@ function top5Card(){
     const L = Object.values(OLD).filter(u => SP[u.id] > 0 && postPrice(u)).sort((a, b) => (mapLifted(b) - mapLifted(a)) || (SP[b.id] - SP[a.id]) || ((FIRE_AGE[b.id] || 0) - (FIRE_AGE[a.id] || 0))).slice(0, 5);
     box.innerHTML = `<div class="admrow"><b>📣 Top 5 SPIFF units to post today</b><span class="admmut">all doors</span></div>
       <p class="admmut" style="margin:6px 0">Off MAP brands first (Bad Boy holiday, STIHL RZ release, STIHL exclusions), then the biggest SPIFF. SPIFF only on the oldest unit of a model in the state. SPIFF stays team only, never in a post.</p>
-      ${L.length ? `<table class="fsutab"><tr><th>Unit</th><th>Location</th><th>Post price</th><th>SPIFF</th><th></th></tr>${L.map(u => `<tr><td><a href="#${esc(u.id)}">${esc(mfg(u.brand) + " " + u.name)}</a><small> Unit ${esc(u.unit)}${mapLifted(u) ? ` · <b style="color:#1F7A3A">off MAP</b>` : ""}</small></td><td>${esc(u.store)}</td><td>${esc(postPrice(u))}</td><td><b style="color:#1F7A3A">${money0(SP[u.id])}</b></td><td><button type="button" class="nsdfwb" data-id="${esc(u.id)}" title="Make the NSDFW post" style="cursor:pointer;background:#fff;color:#FF585B;border:2px solid #FF585B;border-radius:7px;padding:3px 10px;font:500 15px 'Helvetica Neue',Helvetica,Arial,sans-serif;white-space:nowrap">ns<span style="display:inline-block;transform:rotate(-16deg);font-weight:800;margin:0 1px">d</span>fw</button></td></tr>`).join("")}</table>` : `<p class="admmut">Loading SPIFFs...</p>`}`;
+      ${L.length ? `<table class="fsutab"><tr><th>Unit</th><th>Location</th><th>Post price</th><th>SPIFF</th><th></th></tr>${L.map(u => `<tr><td><a href="#${esc(u.id)}">${esc(mfg(u.brand) + " " + u.name)}</a><small> Unit ${esc(u.unit)}${mapLifted(u) ? ` · <b style="color:#1F7A3A">off MAP</b>` : ""}</small></td><td>${esc(u.store)}</td><td>${esc(postPrice(u))}</td><td><b style="color:#1F7A3A">${money0(SP[u.id])}</b></td><td><button type="button" class="nsdfwb" data-id="${esc(u.id)}" title="Make the NSDFW post" style="cursor:pointer;background:#fff;color:#FF585B;border:2px solid #FF585B;border-radius:7px;padding:3px 10px;font:500 15px 'Helvetica Neue',Helvetica,Arial,sans-serif;white-space:nowrap">ns<span style="display:inline-block;transform:rotate(-18deg);font:900 18px 'Arial Black',Arial,sans-serif;color:#F5B400;-webkit-text-stroke:1px #1A1A1B;margin:0 2px">D</span>fw</button></td></tr>`).join("")}</table>` : `<p class="admmut">Loading SPIFFs...</p>`}`;
     box.querySelectorAll(".nsdfwb").forEach(b => b.onclick = () => nsdfwPost(byId[b.dataset.id]));
   };
   draw({});
@@ -4363,20 +4363,22 @@ function nsdfwCaption(u){
     `I work for Spark Dealer Group: ${SPARK_URL}`,
     `#NSDFW #DFW #${String(u.brand).replace(/[^A-Za-z0-9]/g, "")} #aguyinfinance`].filter(Boolean).join("\n");
 }
-/* NSDFW stamp (Brandon Dec 8 2026): Reddit's nsfw sticker look, coral outline on white, lowercase letters, with the d tilted
+/* NSDFW stamp (Brandon Dec 8 2026): Reddit's nsfw sticker look, coral outline on white, lowercase letters, with an uppercase Spark yellow D tilted
    so it stands out. Draws at x,y with height h on a canvas and returns the width. */
 const NSDFW_RED = "#FF585B";
 function nsdfwStamp(g, x, y, h){
   const fs = h * 0.62, lw = Math.max(3, h * 0.07), pad = h * 0.34, F = `500 ${fs}px "Helvetica Neue",Helvetica,Arial,system-ui,sans-serif`;
   g.save(); g.font = F; g.textBaseline = "alphabetic";
-  const a = g.measureText("ns").width, d = g.measureText("d").width, b = g.measureText("fw").width, gap = fs * 0.1;
+  const DF = `900 ${fs * 1.22}px "Arial Black","Helvetica Neue",Arial,system-ui,sans-serif`; g.font = DF; const d = g.measureText("D").width; g.font = F;
+  const a = g.measureText("ns").width, b = g.measureText("fw").width, gap = fs * 0.14;
   const w = pad * 2 + a + d + b + gap * 2, base = y + h / 2 + fs * 0.36;
   g.fillStyle = "#fff"; g.strokeStyle = NSDFW_RED; g.lineWidth = lw;
   g.beginPath(); g.roundRect ? g.roundRect(x + lw / 2, y + lw / 2, w - lw, h - lw, h * 0.2) : g.rect(x, y, w, h); g.fill(); g.stroke();
   g.fillStyle = NSDFW_RED; g.fillText("ns", x + pad, base);
   const dx = x + pad + a + gap + d / 2, dy = base - fs * 0.36;
-  g.save(); g.translate(dx, dy); g.rotate(-18 * Math.PI / 180); g.font = `800 ${fs * 1.12}px "Helvetica Neue",Helvetica,Arial,system-ui,sans-serif`;
-  g.textAlign = "center"; g.fillText("d", 0, fs * 0.4); g.restore();
+  // Uppercase D in Spark yellow with a dark edge, tilted (Brandon Dec 8 2026)
+  g.save(); g.translate(dx, dy); g.rotate(-18 * Math.PI / 180); g.font = DF; g.textAlign = "center"; g.lineJoin = "round";
+  g.lineWidth = Math.max(3, fs * 0.09); g.strokeStyle = "#1A1A1B"; g.strokeText("D", 0, fs * 0.44); g.fillStyle = "#F5B400"; g.fillText("D", 0, fs * 0.44); g.restore();
   g.fillText("fw", x + pad + a + d + gap * 2, base); g.restore(); return w;
 }
 async function nsdfwImage(u){
