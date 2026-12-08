@@ -4350,7 +4350,9 @@ function fsuSellCard(units){
   const spf = u => OLD[mk(u)] && OLD[mk(u)].id === u.id && SP[u.id] ? money0(SP[u.id]) : "";
   const row = u => `<tr><td><a href="#${esc(u.id)}">${esc(mfg(u.brand) + " " + u.name)}</a><small> Unit ${esc(u.unit)}</small></td><td>${esc(u.store)}</td><td><b>${FIRE_AGE[u.id] || ""}</b></td><td>${esc(u.now || "")}</td><td>${spf(u) ? `<b style="color:#1F7A3A">${spf(u)}</b>` : ""}</td></tr>`;
   let N = 25;
-  const show = n => { N = n; box.innerHTML = F.length ? `<p class="admmut" style="margin:0 0 8px">Oldest first. Move these first today. Price is the Fire Sale price on the tag. SPIFF shows only on the oldest unit of that model in the state.</p>
+  // Highest SPIFF first, then oldest (Brandon Dec 8 2026). Units with no SPIFF follow, oldest first.
+  const spv = u => (OLD[mk(u)] && OLD[mk(u)].id === u.id && Number(SP[u.id])) || 0;
+  const show = n => { N = n; F.sort((a, b) => spv(b) - spv(a) || byAge(a, b)); box.innerHTML = F.length ? `<p class="admmut" style="margin:0 0 8px">Highest SPIFF first, then oldest. Move these first today. Price is the Fire Sale price on the tag. SPIFF shows only on the oldest unit of that model in the state.</p>
       <table class="fsutab"><tr><th>Unit</th><th>Location</th><th>Days</th><th>Price</th><th>SPIFF</th></tr>${F.slice(0, n).map(row).join("")}</table>
       ${F.length > n ? `<button type="button" class="admclear" id="sellmore" style="margin-top:8px">Show all ${F.length}</button>` : ""}` : `<p class="admmut">No Fire Sale units at ${esc(where)}.</p>`;
     const b = document.getElementById("sellmore"); if (b) b.onclick = () => show(F.length); };
