@@ -749,6 +749,9 @@ const DEV = (() => { try { let d = localStorage.getItem("sparkdev"); if (!d) { d
 const UA = (() => { const a = navigator.userAgent || ""; const os = /iPhone/.test(a) ? "iPhone" : /iPad/.test(a) ? "iPad" : /Android/.test(a) ? ((a.match(/Android[^;]*;\s*([^;)]+)/) || [])[1] || "Android") : /Windows/.test(a) ? "Windows PC" : /Mac/.test(a) ? "Mac" : "Other";
   const br = /SamsungBrowser/.test(a) ? "Samsung Internet" : /CriOS|Chrome/.test(a) ? "Chrome" : /FxiOS|Firefox/.test(a) ? "Firefox" : /Safari/.test(a) ? "Safari" : "Browser"; return (os + " " + br).slice(0, 60); })();
 /* Where the visitor came from (Brandon Dec 8 2026): the post links carry ?s=fb, ?s=nsdfw and so on. Logged with each scan and lead. */
+/* NSDFW hold alarm (Brandon Dec 8 2026): holds from an NSDFW post go ONLY to Brandon through tools/NsdfwAlarm.gs, never the store.
+   Empty until Brandon deploys that script and sends the web app URL; until then NSDFW holds go to the store like any hold. */
+const NSDFW_API = "";
 const SRC = (() => { try { return (new URLSearchParams(location.search).get("s") || "").replace(/[^a-z0-9_]/gi, "").slice(0, 20); } catch(e){ return ""; } })();
 function track(t, o){ try { if (!LOC_API) return; const p = Object.assign({action:"ev", t, ss:SID, dev:DEV, ua:UA}, o||{});   /* Nov 20 2026: ss, not sid. Google dropped GET requests carrying sid, so most events never saved */
     try { if (!p.code && typeof getCode === "function" && getCode()) { const a = chatAuth(); if (a) { p.code = getCode(); p.pin = a.pin; if (!p.store) p.store = a.store; } } } catch(e){}   /* team events say who (Nov 17 2026) */
@@ -2329,8 +2332,10 @@ function leadInit(u){
       if (pref === "Email" && !email) { m.textContent = "Add your email so we can reach you that way."; return; }
       if (!document.getElementById("lc").checked) { m.textContent = "Please check the box so we're allowed to contact you."; return; }
       m.textContent = "Sending...";
-      try { const r = await fetch(LOC_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:new URLSearchParams({action:"lead", store:u.store, unit:u.unit, model:(u.brand + " " + u.model).trim() + (/^nsdfw/.test(SRC) ? " (from NSDFW post" + (SRC.length > 6 ? ", Page " + SRC.slice(6) : "") + ")" : SRC ? " (from " + SRC + " link)" : ""), biz, name, phone, email, pref, consent:"1", sid:SID, test:tst ? "1" : "", tcode:tst ? realCode() : ""}).toString()}).then(x => x.json());   // POST keeps the customer's details out of the web address
-        if (r.ok) box.innerHTML = LEAD_THANKS[u.store] ? leadThanks(u, biz, name, pref)
+      const toMe = /^nsdfw/.test(SRC) && NSDFW_API;
+      try { const r = await fetch(toMe ? NSDFW_API : LOC_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:new URLSearchParams({action:"lead", kind:"hold", src:SRC, store:u.store, unit:u.unit, model:(u.brand + " " + u.model).trim() + (/^nsdfw/.test(SRC) ? " (from NSDFW post" + (SRC.length > 6 ? ", Page " + SRC.slice(6) : "") + ")" : SRC ? " (from " + SRC + " link)" : ""), biz, name, phone, email, pref, consent:"1", sid:SID, test:tst ? "1" : "", tcode:tst ? realCode() : ""}).toString()}).then(x => x.json());   // POST keeps the customer's details out of the web address
+        if (r.ok && toMe) box.innerHTML = `<h2 style="font-size:1.75em">Got it, thanks ${esc(name.split(" ")[0])}</h2><p class="fine" style="margin:0">I'll reach out soon about this unit.</p>`;   // NSDFW: no store name (Brandon Dec 8 2026)
+        else if (r.ok) box.innerHTML = LEAD_THANKS[u.store] ? leadThanks(u, biz, name, pref)
           : `<h2>Got it, thanks ${esc(name.split(" ")[0])}</h2><p class="fine" style="margin:0">The ${esc(u.store)} team will reach out soon about this unit.</p>`;
         else m.textContent = r.error === "busy" ? "We're getting a lot of requests. Please ask any team member or call the store." : "That didn't go through. Please check your info and try again.";
       } catch(err){ m.textContent = "Could not connect. Check your signal and try again."; }
@@ -4489,7 +4494,8 @@ function nsdfwBanner(u){
     <a href="#" id="nshold" style="flex:1;min-width:140px;text-align:center;padding:10px;border-radius:9px;background:#F5B400;color:#111;font-weight:800;text-decoration:none">Hold this unit</a></div>`;
   const app = document.getElementById("app") || document.body; app.insertBefore(d, app.firstChild);
   d.querySelector("#nshold").onclick = e => { e.preventDefault(); const L = document.getElementById("leadsec"); if (L) L.scrollIntoView({behavior: "smooth", block: "start"}); track("nsdfwhold", {store: u.store, unit: u.unit}); };
-  d.querySelectorAll("a[target]").forEach(a => a.addEventListener("click", () => track("nsdfwprequal", {store: u.store, unit: u.unit})));
+  d.querySelectorAll("a[target]").forEach(a => a.addEventListener("click", () => { track("nsdfwprequal", {store: u.store, unit: u.unit});
+    if (NSDFW_API) try { navigator.sendBeacon(NSDFW_API, new URLSearchParams({kind: "prequal", src: SRC, store: u.store, unit: u.unit, model: (u.brand + " " + u.model).trim()}).toString()); } catch(e){} }));
 }
 /* Units Claude queued to the A Guy in Finance Facebook Page in Buffer (Brandon Dec 8 2026). Shown only on Brandon's own
    admin sign in so he knows which units are covered and can post the rest by hand. q = date queued, id = Buffer post id. */
