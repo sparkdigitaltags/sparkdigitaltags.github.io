@@ -55,7 +55,7 @@ nav button.on{color:#fff;background:#2a2e36}nav button.on img{opacity:1}
       <div class="card"><p>Brandon and editors: the full Lender Launch app opens in your Claude sign in.</p>
       <a class="btn" href="https://claude.ai/artifact/XekvMYRKGwW58Nk8qEoG3d" target="_blank" rel="noopener">Open Lender Launch</a></div>
       <div class="card"><p>Have your own Lender Status view? Pick it. It asks for the same code as before.</p>
-      <div class="who"><button class="btn g" data-ll="/sll-justin/">Justin</button><button class="btn g" data-ll="/jon/">Jon</button><button class="btn g" data-ll="/sll-azure/">Azure</button><button class="btn g" data-ll="/sll-trey/">Trey</button></div></div>
+      <div class="who"><button class="btn g" data-ll="/sll-justin/">Justin</button><button class="btn g" data-ll="/jon/">Jon</button><button class="btn g" data-ll="/sll-azure/">Azure</button><button class="btn g" data-ll="/sll-trey/">Trey</button><button class="btn g" data-ll="/sll-josh/">Josh</button></div></div>
     </div></div>
   </div>
   <nav id="tabs">
@@ -67,7 +67,7 @@ nav button.on{color:#fff;background:#2a2e36}nav button.on img{opacity:1}
 <script>
 {
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
-const VIEWS={"/sll-justin/":"sll_justin_k","/jon/":"sll_jon_k","/sll-azure/":"sll_azure_k","/sll-trey/":"sll_trey_k"};
+const VIEWS={"/sll-justin/":"sll_justin_k","/jon/":"sll_jon_k","/sll-azure/":"sll_azure_k","/sll-trey/":"sll_trey_k","/sll-josh/":"sll_josh_k"};
 const fdt=document.getElementById("f-dt"),fll=document.getElementById("f-ll"),back=document.getElementById("llBack");
 function llView(){let v=ls.get("spark_ll_view");if(v&&VIEWS[v])return v;for(const p in VIEWS)if(ls.get(VIEWS[p]))return p;return ""}
 function show(t){

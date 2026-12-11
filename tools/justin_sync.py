@@ -26,7 +26,7 @@ for s in S["stores"]:
                    "lenders": {l: [v[0], clean(v[1] if len(v) > 1 else "")] for l, v in s.get("lenders", {}).items() if l in LENDERS}})
 data = {"stores": stores, "asof": S.get("updated", "")}
 root = os.path.join(os.path.dirname(__file__), "..")
-VIEWERS = [("sll-justin", "justin.json", "justinCode"), ("sll-azure", "azure.json", "azureCode"), ("sll-trey", "trey.json", "treyCode")]
+VIEWERS = [("sll-justin", "justin.json", "justinCode"), ("sll-azure", "azure.json", "azureCode"), ("sll-trey", "trey.json", "treyCode"), ("sll-josh", "josh.json", "joshCode")]
 for folder, fname, ck in VIEWERS:
     code = S.get(ck) or ""
     if not code:
