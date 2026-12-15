@@ -3920,23 +3920,39 @@ setInterval(() => { if (document.visibilityState === "visible") treqWatch(); }, 
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") treqWatch(); });
 setTimeout(treqWatch, 4000);
 /* The Print this tag button breathes when this unit has a new or changed tag to print. After printing: "It's on the unit". */
+/* One "This is on the unit" record per press. The server sets the time and the name from the code; the phone only sends the
+   store, unit, store PIN and personal code it already sends for "placed". */
+async function onUnitLog(u, n, btn){
+  const m = n.querySelector(".onum") || n.appendChild(Object.assign(document.createElement("span"), {className:"onum"}));
+  if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
+  let r = null; try { r = await api({action:"onunit", store:u.store, unit:u.unit, pin:getPin(u.store) || "", code:getCode()}); } catch(e){}
+  if (btn) { btn.disabled = false; btn.textContent = "✓ This is on the unit"; }
+  m.textContent = r && r.ok ? `Saved${r.by ? " for " + r.by : ""}${r.at ? " at " + new Date(r.at).toLocaleString("en-US", {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}) : ""}.` : "Not saved. The server is not set up for this yet.";
+  return r;
+}
 async function printGlow(u){
   if (!getCode() || !(feat("tagtrack") || feat("tagreq"))) return;
   const tags = await tagStat(u.store), r = tags.find(t => t.unit === String(u.unit));
   if (decodeURIComponent(location.hash.slice(1)) !== u.id) return;
   const b = document.getElementById("lprint"); if (!b) return;
   document.getElementById("tsnote")?.remove(); b.classList.remove("breathe", "changed");
-  if (!r || r.st === "done") return;
+  if (!r) return;
   const n = document.createElement("div"); n.id = "tsnote"; n.className = "tsnote";
   if (r.st === "print" || r.st === "reprint") { const ch = tsChanged(r); b.classList.add("breathe"); b.classList.toggle("changed", ch); n.classList.toggle("changed", ch);
     await pchgLoad(); const pw = pcWhy(u), why = pw || tsReason(r);
     n.innerHTML = ch ? `<b>⚠ CHANGED TAG. Print first.</b>${why && !pw ? `<span>Why: ${esc(why)}</span>` : ""}<span>Take the old tag off the unit and hang this one.</span>` : `<b>New tag ready to print</b>${why ? `<span>${esc(why)}</span>` : ""}`;
     if (!sessionStorage.getItem("pg_" + u.id)) { sessionStorage.setItem("pg_" + u.id, "1"); setTimeout(() => b.scrollIntoView({behavior:"smooth", block:"center"}), 400); } }
   else if (r.st === "place") n.innerHTML = `<b>Printed${r.pby ? " by " + esc(r.pby) : ""}. Is it on the unit?</b><button type="button" class="copy tsplace">✓ It's on the unit</button>`;
+  /* STAGED (Brandon Dec 15 2026): after a printed tag is placed, every signed in team member gets "This is on the unit". Each press
+     is its own record (action "onunit"): the server checks the PIN and code, stamps its own time, and logs who, store and unit.
+     Needs tools/OnUnitLog.gs installed in the Apps Script first; until then the press says it was not saved. Staff only (printGlow
+     returns early with no sign in). */
+  else if (r.st === "done") n.innerHTML = `<b>Tag placed.</b><button type="button" class="copy tsonunit">✓ This is on the unit</button><span class="onum"></span>`;
   if (decodeURIComponent(location.hash.slice(1)).split("@")[0] !== u.id) return;
   document.getElementById("tsnote")?.remove(); b.after(n);
   const pb = n.querySelector(".tsplace"); if (pb) pb.onclick = async () => { pb.disabled = true; pb.textContent = "Saving...";
-    try { await api({action:"placed", store:u.store, unit:u.unit, pin:getPin(u.store) || "", code:getCode()}); await tagStat(u.store, true); n.innerHTML = "<b>Done. Thanks!</b>"; } catch(e){ pb.disabled = false; pb.textContent = "✓ It's on the unit"; } };
+    try { await api({action:"placed", store:u.store, unit:u.unit, pin:getPin(u.store) || "", code:getCode()}); await tagStat(u.store, true); n.innerHTML = "<b>Done. Thanks!</b>"; onUnitLog(u, n); } catch(e){ pb.disabled = false; pb.textContent = "✓ It's on the unit"; } };
+  const ob = n.querySelector(".tsonunit"); if (ob) ob.onclick = () => onUnitLog(u, n, ob);
 }
 /* Store page: Tags to print */
 async function tagQ(st){
