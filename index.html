@@ -2017,6 +2017,16 @@ const FULL_OFF_STORES = ["Burleson", "Renfro"];
 const fullOff = u => !!u && FULL_OFF_STORES.includes(u.store);
 function fmtNative(u){ return TB[u.id] && !TB[u.id].f ? "snub" : "full"; }
 function fmtGet(u){ if (fullOff(u)) return "snub"; const v = ls.get("sparkfmt:" + u.id); return v === "snub" || v === "full" ? v : fmtNative(u); }
+/* PREVIEW ONLY, not wired to any button (Brandon Dec 15 2026): a full page tag made by scaling today's Snub tag up to a letter page.
+   Same artwork, same order, same single DT QR, nothing added. Each Snub side (306 x 396 pt) is drawn at exactly 2x on its own
+   612 x 792 page, so the layout and aspect stay identical and the QR prints twice as large. Brandon reviews it before any switch. */
+async function snubAsFullPdf(u){
+  if (!window.PDFLib) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  const {PDFDocument} = PDFLib, src = await PDFDocument.load(await buildTagPdf(u, "snub")), out = await PDFDocument.create();
+  const pages = await out.embedPages(src.getPages());
+  pages.forEach(e => out.addPage([612, 792]).drawPage(e, {x: 0, y: 0, width: 612, height: 792}));
+  return await out.save();
+}
 async function fmtPdf(bytes, fmt, u){
   if (fmt === "full" && fullOff(u)) fmt = "snub";
   if (!window.PDFLib) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
