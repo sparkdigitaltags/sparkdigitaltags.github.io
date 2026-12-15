@@ -1,21 +1,9 @@
 {
- "items": [
-  {
-   "lender": "Koalafi",
-   "doc": "ACH Forms",
-   "stores": [
-    "GAUT Gonzales"
-   ],
-   "via": "Koalafi email",
-   "sent": "12/6/2026",
-   "note": "New ACH Authorization from no-reply@koalafi.com (12/6). Needs the Koalafi dealer login to sign; Brandon is sending it.",
-   "after": "Koalafi turns on funding to the store bank account."
-  }
- ],
- "sig": "b45dfbb072f874c2f4965921626267c086d72fcf6c7fa3801b7df3606964a3e0",
+ "items": [],
+ "sig": "db9978ab617ed8470f0a7dbb4ad7fb0a12f805b2bb2c835037fe6135978255c8",
  "kdf": {
-  "salt": "d6hUwbIIklUyici9jULc6g==",
+  "salt": "XYCj6aTXrAj8woq3Urar0Q==",
   "iter": 200000
  },
- "updated": "12/8/2026 1:06 PM"
+ "updated": "12/15/2026 8:15 AM"
 }
