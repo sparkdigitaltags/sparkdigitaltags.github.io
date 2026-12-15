@@ -2674,20 +2674,67 @@ function findDone(qv, st){ if (!getCode()) return; const a = chatAuth() || {}, s
   track("find", {store:st0, pin:getPin(st0) || a.pin || "", code:getCode(), d:"sn " + String(qv || "").trim().slice(-4)});
   if (SHERPA) SHERPA.done.find = SHERPA.done.find || new Date().toISOString(); sparkDo("find", null); try { if (typeof refreshClimb === "function") refreshClimb(); } catch(e){} }
 /* base: the list shown before anyone types (or null for nothing). */
-function wireFinder(k, st, base, pool, tall){
+function wireFinder(k, st, base, pool, tall, onq){
   const q = document.getElementById(k + "q"), R = document.getElementById(k + "r"), N = document.getElementById(k + "n"), M = document.getElementById(k + "m");
   if (tall) R.classList.add("tall");
   const paint = () => { const t = q.value.trim();
-    if (!t) { const b = typeof base === "function" ? base() : base, rh = recentHtml(st); R.hidden = !((b && b.length) || rh); R.innerHTML = rh + (rh && b && b.length ? `<li class="rechd">${esc(b.label || "Units")}</li>` : "") + (b || []).map(u => urow(u, st)).join(""); N.textContent = b && b.length && !rh ? (b.label || "") : ""; return; }
+    if (!t) { if (onq) try { onq("", [], []); } catch(e){ console.error(e); } const b = typeof base === "function" ? base() : base, rh = recentHtml(st); R.hidden = !((b && b.length) || rh); R.innerHTML = rh + (rh && b && b.length ? `<li class="rechd">${esc(b.label || "Units")}</li>` : "") + (b || []).map(u => urow(u, st)).join(""); N.textContent = b && b.length && !rh ? (b.label || "") : ""; return; }
     const hit = unitSearch(t, st, typeof pool === "function" ? pool() : pool), tn = t.replace(/[^A-Za-z0-9]/g, "");
     R.hidden = false; R.innerHTML = hit.slice(0, 400).map(u => urow(u, st)).join("") || `<li class="none">No unit matches. Check the last 4 of the serial, or try a photo of the serial plate.</li>`;
     const ex = tn.length >= 4 ? hit.filter(u => snN(u).endsWith(tn.toLowerCase())) : [];
-    N.textContent = ex.length === 1 ? "Serial match. Tap it to open the digital tag." : hit.length ? hit.length + " found" + (hit.length > 5 ? ", scroll for more" : "") : ""; };
+    N.textContent = ex.length === 1 ? "Serial match. Tap it to open the digital tag." : hit.length ? hit.length + " found" + (hit.length > 5 ? ", scroll for more" : "") : "";
+    if (onq) try { onq(t, hit, ex); } catch(e){ console.error(e); } };
   R.addEventListener("click", e => { const a = e.target.closest("a"); if (a && q.value.trim()) { findDone(q.value, st); recentAdd(q.value, a.getAttribute("href")); } });
   q.oninput = paint; q.onfocus = () => { if (!q.value.trim()) paint(); };
   q.onkeydown = e => { if (e.key === "Enter") { const a = R.querySelector("li:not(.rechd):not([data-recent]) a") || R.querySelector("a"); if (a && q.value.trim()) { findDone(q.value, st); recentAdd(q.value, a.getAttribute("href")); location.hash = a.getAttribute("href").slice(1); } } };
   [k + "c", k + "u"].forEach(id => document.getElementById(id).onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) serialScan(f, st || "", M, R); });
   paint(); return paint;
+}
+/* Search matched Bounties (Brandon Dec 15 2026). On the signed in store page, while an ISR types in Find any unit, the Bounties box
+   below shows only active, in stock Fire Sale or bounty units that are the same model as the searched unit, or the same machine
+   style. Other brands are fine. Exact model ranks first, then the same machine style. Machine style comes from an explicit map
+   (bStyle), never from the brand or a loose text match. If the search hits more than one machine style and no single unit is
+   picked, the box asks the ISR to narrow it and shows none. No hits means no bounties, never an unrelated fallback.
+   Nothing here changes prices, inventory, the no search feed, or anything the public sees. */
+/* Explicit machine style map, checked in order on the unit name (most specific first). A unit no rule covers gets no style,
+   so it only ever matches its own exact model. Add a rule here when a new kind of machine shows up. */
+const BSTYLE_RULES = [
+  ["sprayer", "stand on sprayer", /sprayer|turf ?storm/i], ["aerator", "aerator", /aerator|plugr|aer ?storm/i], ["debris", "wheeled or stand on blower", /wheeled blower|wind ?storm|stand on blower|walk behind blower/i],
+  ["chainsaw", "chainsaw", /chain ?saw/i], ["cutoff", "cut off saw", /cut ?off|cut ?quik/i], ["pole", "pole saw or pruner", /pole saw|pole pruner|\bpruner\b/i],
+  ["generator", "generator", /generator/i], ["washer", "pressure washer", /pressure washer/i], ["stump", "stump grinder", /stump grinder/i], ["chipper", "chipper or shredder", /chipper|shredder/i],
+  ["splitter", "log splitter", /log splitter/i], ["sod", "sod cutter", /sod cutter/i], ["brush", "brush cutter", /brush cutter|brush boss|brush hog/i], ["leaf", "truck or leaf loader", /truck loader|leaf loader/i],
+  ["loader", "compact utility loader", /skid steer|jackal|dingo|track loader|wide track/i], ["dresser", "top dresser", /top dresser/i], ["broom", "power broom", /power broom/i], ["vac", "lawn vacuum", /vacuum|\bvac\b/i],
+["utv", "UTV", /\butv\b|side.?by.?side|gator|\bmule\b/i],
+  ["stand", "stand on mower", /stand.?on|stander|surfer ?pro|grand ?stand|v.?ride/i],
+  ["zt", "zero turn mower", /zero.?turn|\bztr\b|z.?master|super ?z\b|super ?z |\bz ?turn/i],
+  ["tmower", "trimmer mower", /trimmer mower/i], ["rider", "riding mower or tractor", /lawn tractor|garden tractor|riding mower|\brider\b|front engine/i],
+  ["walk", "walk behind mower", /walk.?behind|self.?propelled|personal pace|recycler|push mower|\bmower\b/i],
+  ["edger", "edger", /edger/i], ["hedge", "hedge trimmer", /hedge/i], ["trimmer", "string trimmer", /trimmer|weed eater/i], ["blower", "handheld or backpack blower", /blower/i]];
+const BSTYLE_NAME = Object.fromEntries(BSTYLE_RULES.map(r => [r[0], r[1]]));
+const bStyle = u => { const t = String(u.name || ""); for (const [k, , re] of BSTYLE_RULES) if (re.test(t)) return k; return ""; };
+const bLive = u => !!u.fire && TX_STORES.includes(u.store) && agingOk(u);   // active: on this week's Fire Sale and still on the aging report
+/* What the search points at. hits: finder results, ex: exact serial matches. */
+function bAnchor(t, hits, ex){
+  if (!String(t || "").trim()) return null;
+  if (!hits.length) return {mode:"none"};
+  const one = ex.length === 1 ? ex[0] : hits.length === 1 ? hits[0] : null;
+  if (one) return {mode:"unit", model:snorm(one.model), style:bStyle(one), u:one};
+  const models = [...new Set(hits.map(u => snorm(u.model)).filter(Boolean))], styles = [...new Set(hits.map(bStyle))];
+  if (models.length === 1) return {mode:"model", model:models[0], style:styles.length === 1 ? styles[0] : ""};
+  if (styles.length === 1 && styles[0]) return {mode:"style", model:"", style:styles[0]};
+  return {mode:"ambig", styles:styles.filter(Boolean)};
+}
+/* Rank a pool against the anchor: exact model, then same machine style. Anything else is left out. */
+function bMatch(A, pool, st){
+  if (!A || !["unit", "model", "style"].includes(A.mode)) return [];
+  const r = u => A.model && snorm(u.model) === A.model ? 0 : A.style && bStyle(u) === A.style ? 1 : 9;
+  return pool.filter(u => bLive(u) && r(u) < 9).sort((a, b) => r(a) - r(b) || (a.store === st ? 0 : 1) - (b.store === st ? 0 : 1) || byAge(a, b));
+}
+function bNote(A, n){
+  if (A.mode === "none") return "No unit matches this search, so no bounties to show.";
+  if (A.mode === "ambig") return "Your search matches more than one kind of machine. Tap a unit above or type more of the model to see matching bounties.";
+  const what = A.mode === "style" ? "the same machine style (" + (BSTYLE_NAME[A.style] || A.style) + ")" : "the same model" + (A.style ? " or the same machine style (" + (BSTYLE_NAME[A.style] || A.style) + ")" : "");
+  return n ? `${n} bount${n === 1 ? "y" : "ies"} matching your search: ${what}. Same model first. Clear the search to see them all.` : `No active bounties are ${what} right now.`;
 }
 /* Inventory (Brandon Nov 14 2026): every unit on the digital tags for signed in team members. sparkdigitaltags.github.io/#inventory */
 function inventory(st0){
@@ -4309,14 +4356,14 @@ function storeHome(st){
     ${postStoreCard(st)}<div id="shclimb"></div>
     <div id="tagq"></div><div id="blkst"></div>
     ${feat("mm2") && TX_STORES.includes(st) ? (() => { const f = mmFeed(st); return `<div class="top3"><div class="t3h">${esc(label("money"))}</div><div class="t3s">Fire Sale units at ${esc(st)} that are the <b>oldest of their model in all of Texas</b>. Sell and post these first.${!FLAGS.mm2 ? " <b>Testing: only you see this rule.</b>" : ""}</div>
-      <div id="bfeed"></div></div>`; })()
+      <div id="bfeed"></div><div id="bsrch" hidden></div></div>`; })()
     : top.length || TX_STORES.includes(st) ? `<div class="top3"><div class="t3h">${esc(label("money"))}</div>
       ${top.length ? `<div class="t3s">Post these next. Oldest Fire Sale units at ${esc(st)} first. Post one and the next oldest moves up.</div><ol>${top.map(li).join("")}</ol>` : ""}
       ${TX_STORES.includes(st) ? `<div class="t3s" style="margin-top:10px"><b>Every Fire Sale unit in Texas</b> at LSM, ATS and Landscape Supply, oldest first.</div>
         <select id="mmf" aria-label="Which Fire Sale units" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:10px;font-size:16px;margin:6px 0;background:#fff;color:#1d1d1f">
           <option value="">All Texas</option><option value="=${esc(st)}">${esc(st)} only</option><option value="LSM">LSM stores</option><option value="ATS">ATS stores</option><option value="LNDS">Landscape Supply</option>
           ${TX_STORES.filter(x => x !== st).map(x => `<option value="=${esc(x)}">${esc(x)}</option>`).join("")}</select>
-        <ul id="mml" class="ulist"></ul><p class="ucount" id="mmn"></p>` : ""}</div>` : ""}
+        <ul id="mml" class="ulist"></ul><p class="ucount" id="mmn"></p>` : ""}<div id="bsrch" hidden></div></div>` : ""}
     <button class="copy" id="sout">Sign out</button>`;
   // Who's using the DTs on Josh's home page (Brandon Dec 3 2026). The backend sends him his own stores only (ACT_VIEWERS in Code.gs).
   if (myRole() === "dm" && ACT_VIEWERS.includes(String(ls.get("sparkfirst") || "").trim().toLowerCase()) && !viewAs()) {   // dm check keeps out Josh Green and Josh Vincent
@@ -4324,7 +4371,15 @@ function storeHome(st){
     try { kidCard(); } catch(e){}
   }
   const fb = () => { const b = (fire.length ? fire : units).slice().sort(byAge); b.label = b.length + (fire.length ? " Fire Sale units at " : " units at ") + st + (b.length > 5 ? ", scroll for more" : "") + ". Type to search every unit."; return b; };
-  wireFinder("sh", st, fb);
+  const bsq = (t, hits, ex) => { const bs = document.getElementById("bsrch"); if (!bs) return; const box = bs.parentElement, A = bAnchor(t, hits, ex);
+    /* style.display, not the hidden attribute: .ulist and select set display in CSS, which beats [hidden] */
+    [...box.children].forEach(c => { if (c !== bs && !c.classList.contains("t3h")) c.style.display = A ? "none" : ""; }); bs.hidden = !A; if (!A) { bs.innerHTML = ""; return; }
+    const bf = document.getElementById("bfeed"), F = (bf && bf._F) || {}, mf = document.getElementById("mmf"), v = mf ? mf.value : "";
+    const pool = bf ? DATA.units.filter(u => isOldestTX(u) && (!F.br || u.brand.toLowerCase() === F.br.toLowerCase()) && (!F.ty || (F.ty === "com") === isCom(u)))
+      : DATA.units.filter(u => !v || (v[0] === "=" ? u.store === v.slice(1) : TX_DBA[(LOC_INFO[u.store] || u).dba] === v));
+    const L = bMatch(A, pool, st), row = bf ? urowLoc : (u => urow(u, st));
+    bs.innerHTML = `<div class="t3s">${esc(bNote(A, L.length))}</div>${L.length ? `<ul class="ulist">${L.map(row).join("")}</ul>` : ""}`; };
+  wireFinder("sh", st, fb, undefined, undefined, bsq);
   document.getElementById("sout").onclick = () => { signOut(st); storeHome(st); };
   const mmf = document.getElementById("mmf");
   if (mmf) { const txFire = DATA.units.filter(u => u.fire && TX_STORES.includes(u.store)).sort((a, b) => (FIRE_AGE[b.id] || 0) - (FIRE_AGE[a.id] || 0));
