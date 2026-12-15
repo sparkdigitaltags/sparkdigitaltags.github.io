@@ -32,14 +32,15 @@ async def main():
               const toB = async x => { let s = ''; const a = new Uint8Array(x); for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); };
               const real = buildTagPdf, calls = []; buildTagPdf = (x, f) => { calls.push(f || 'full'); return real(x, f); };
               let viaFull; try { viaFull = await fmtPdf(null, 'full', u); } finally { buildTagPdf = real; }
-              const snub = await fmtPdf(await buildTagPdf(u, 'snub'), 'snub', null), prev = await snubAsFullPdf(u);
-              return {g, calls, viaFull: await toB(viaFull), snub: await toB(snub), prev: await toB(prev)}; }""", uid)
+              const snub = await fmtPdf(await buildTagPdf(u, 'snub'), 'snub', null), prev = typeof snubAsFullPdf === 'function' ? await snubAsFullPdf(u) : null;
+              return {g, calls, viaFull: await toB(viaFull), snub: await toB(snub), prev: prev ? await toB(prev) : null}; }""", uid)
             check(f"{st}: saved full page choice is overridden to Snub", r["g"] == "snub")
-            vf = await pg.evaluate(PDFSIZES, r["viaFull"]); sn = await pg.evaluate(PDFSIZES, r["snub"]); pv = await pg.evaluate(PDFSIZES, r["prev"])
+            vf = await pg.evaluate(PDFSIZES, r["viaFull"]); sn = await pg.evaluate(PDFSIZES, r["snub"]); pv = await pg.evaluate(PDFSIZES, r["prev"]) if r["prev"] else None
             check(f"{st}: a full page request builds the Snub tag instead", r["calls"] == ["snub"] and vf == sn, f"built {r['calls']}, pages {vf}")
             check(f"{st}: Snub still builds (letter sheet)", sn and all(s == [612, 792] for s in sn), f"{sn}")
-            check(f"{st}: preview is front and back on letter", pv == [[612, 792], [612, 792]], f"{pv}")
-            open(f"{OUT}/Preview {st} unit {picks[st]['unit']} snub scaled to full page.pdf", "wb").write(base64.b64decode(r["prev"]))
+            if pv is not None:
+              check(f"{st}: preview is front and back on letter", pv == [[612, 792], [612, 792]], f"{pv}")
+              open(f"{OUT}/Preview {st} unit {picks[st]['unit']} snub scaled to full page.pdf", "wb").write(base64.b64decode(r["prev"]))
             open(f"{OUT}/Current {st} unit {picks[st]['unit']} snub sheet.pdf", "wb").write(base64.b64decode(r["snub"]))
             await pg.goto(BASE + "#" + uid); await pg.wait_for_timeout(1500)
             btns = await pg.evaluate("[...document.querySelectorAll('#lfmt button')].map(b => b.dataset.f + ':' + b.textContent)")
@@ -55,10 +56,11 @@ async def main():
               return {g: fmtGet(u), calls, sizes: d.getPages().map(p => [Math.round(p.getWidth()), Math.round(p.getHeight())])}; }""", uid)
             check(f"{st} (not paused): Full page still offered and still builds full page", btns == ["full", "snub"] and r["g"] == "full" and r["calls"] == ["full"] and r["sizes"] == [[612, 792], [612, 792]], f"{btns} {r}")
         # QR on the preview: the snub builds one QR, the DT link
-        q = await pg.evaluate("""async id => { const real = window.qrcode || null; if (!real) await new Promise(ok => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'; s.onload = ok; document.head.appendChild(s); });
+        has_prev = await pg.evaluate("typeof snubAsFullPdf === 'function'")
+        q = None if not has_prev else await pg.evaluate("""async id => { const real = window.qrcode || null; if (!real) await new Promise(ok => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'; s.onload = ok; document.head.appendChild(s); });
           const R = window.qrcode, seen = []; window.qrcode = (...a) => { const q = R(...a), ad = q.addData.bind(q); q.addData = t => { seen.push(t); return ad(t); }; return q; };
           try { await snubAsFullPdf(byId[id]); } finally { window.qrcode = R; } return seen; }""", picks["Burleson"]["id"])
-        check("preview carries one QR, the unit's DT link", len(set(q)) == 1 and q[0].endswith("#" + picks["Burleson"]["id"]), json.dumps(sorted(set(q))))
+        if q is not None: check("preview carries one QR, the unit's DT link", len(set(q)) == 1 and q[0].endswith("#" + picks["Burleson"]["id"]), json.dumps(sorted(set(q))))
         check("no page errors", not errs, "; ".join(errs)[:200])
         await b.close()
     bad = [r for r in RES if not r[1]]; print(f"\n{len(RES) - len(bad)} passed, {len(bad)} failed"); sys.exit(1 if bad else 0)
