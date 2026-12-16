@@ -1,4 +1,4 @@
-Meta Commerce Manager scheduled feed URLs. Built 2026-12-16T14:20:56.359Z
+Meta Commerce Manager scheduled feed URLs. Built 2026-12-16T14:21:26.610Z
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors.csv  (376 units)
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Gatesville.csv  (60 units)
 https://sparkdigitaltags.github.io/feeds/meta_ATS_Outdoors__Springtown.csv  (96 units)
