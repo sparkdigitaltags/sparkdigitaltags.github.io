@@ -2719,6 +2719,17 @@ const BSTYLE_RULES = [
 const BSTYLE_NAME = Object.fromEntries(BSTYLE_RULES.map(r => [r[0], r[1]]));
 const bStyle = u => { const t = String(u.name || ""); for (const [k, , re] of BSTYLE_RULES) if (re.test(t)) return k; return ""; };
 const bLive = u => !!u.fire && TX_STORES.includes(u.store) && agingOk(u);   // active: on this week's Fire Sale and still on the aging report
+/* Scope (Brandon Dec 15 2026, Colleyville follow up): search matched recommendations are SPIFF eligible, active Fire Sale units only.
+   SPIFF eligible = the oldest unit of its model in the state (Justin's rule, isOldestTX) AND a SPIFF on this week's encrypted
+   Fire Sale SPIFF list (FSU_SPIFF). The list only opens with a signed in team key; if it can't be opened, no recommendations show.
+   Amounts never leave this check: nothing shows a SPIFF figure. */
+let BSP = null, BSP_P = null;
+const bspLoad = () => BSP_P || (BSP_P = (async () => { const k = getKey(); if (!FSU_SPIFF || !k) return null;
+  try { const raw = Uint8Array.from(atob(FSU_SPIFF), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey("raw", Uint8Array.from(atob(k), c => c.charCodeAt(0)), "AES-GCM", false, ["decrypt"]);
+    BSP = (JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM", iv: raw.slice(0, 12)}, key, raw.slice(12)))).s) || {}; } catch(e){ BSP = null; }
+  return BSP; })());
+const bElig = u => bLive(u) && isOldestTX(u) && !!BSP && Number(BSP[u.id]) > 0;
 /* What the search points at. hits: finder results, ex: exact serial matches. */
 function bAnchor(t, hits, ex){
   if (!String(t || "").trim()) return null;
@@ -2734,13 +2745,14 @@ function bAnchor(t, hits, ex){
 function bMatch(A, pool, st){
   if (!A || !["unit", "model", "style"].includes(A.mode)) return [];
   const r = u => A.model && snorm(u.model) === A.model ? 0 : A.style && bStyle(u) === A.style ? 1 : 9;
-  return pool.filter(u => bLive(u) && r(u) < 9).sort((a, b) => r(a) - r(b) || (a.store === st ? 0 : 1) - (b.store === st ? 0 : 1) || byAge(a, b));
+  return pool.filter(u => bElig(u) && r(u) < 9).sort((a, b) => r(a) - r(b) || (a.store === st ? 0 : 1) - (b.store === st ? 0 : 1) || byAge(a, b));
 }
 function bNote(A, n){
   if (A.mode === "none") return "No unit matches this search, so no bounties to show.";
   if (A.mode === "ambig") return "Your search matches more than one kind of machine. Tap a unit above or type more of the model to see matching bounties.";
+  if (!BSP) return "Can't open this week's SPIFF list on this phone right now, so no recommendations. Sign out and back in, then search again.";
   const what = A.mode === "style" ? "the same machine style (" + (BSTYLE_NAME[A.style] || A.style) + ")" : "the same model" + (A.style ? " or the same machine style (" + (BSTYLE_NAME[A.style] || A.style) + ")" : "");
-  return n ? `${n} bount${n === 1 ? "y" : "ies"} matching your search: ${what}. Same model first. Clear the search to see them all.` : `No active bounties are ${what} right now.`;
+  return n ? `${n} SPIFF Fire Sale unit${n === 1 ? "" : "s"} matching your search: ${what}. Same model first. Clear the search to see all bounties.` : `No SPIFF Fire Sale units are ${what} right now.`;
 }
 /* Inventory (Brandon Nov 14 2026): every unit on the digital tags for signed in team members. sparkdigitaltags.github.io/#inventory */
 function inventory(st0){
@@ -4382,8 +4394,9 @@ function storeHome(st){
     /* style.display, not the hidden attribute: .ulist and select set display in CSS, which beats [hidden] */
     [...box.children].forEach(c => { if (c !== bs && !c.classList.contains("t3h")) c.style.display = A ? "none" : ""; }); bs.hidden = !A; if (!A) { bs.innerHTML = ""; return; }
     const bf = document.getElementById("bfeed"), F = (bf && bf._F) || {}, mf = document.getElementById("mmf"), v = mf ? mf.value : "";
-    const pool = bf ? DATA.units.filter(u => isOldestTX(u) && (!F.br || u.brand.toLowerCase() === F.br.toLowerCase()) && (!F.ty || (F.ty === "com") === isCom(u)))
+    const pool = bf ? DATA.units.filter(u => (!F.br || u.brand.toLowerCase() === F.br.toLowerCase()) && (!F.ty || (F.ty === "com") === isCom(u)))
       : DATA.units.filter(u => !v || (v[0] === "=" ? u.store === v.slice(1) : TX_DBA[(LOC_INFO[u.store] || u).dba] === v));
+    if (A.mode !== "none" && A.mode !== "ambig" && !BSP && !bs._w) { bs._w = 1; bspLoad().then(() => { bs._w = 0; if (BSP) bsq(t, hits, ex); }); }
     const L = bMatch(A, pool, st), row = bf ? urowLoc : (u => urow(u, st));
     bs.innerHTML = `<div class="t3s">${esc(bNote(A, L.length))}</div>${L.length ? `<ul class="ulist">${L.map(row).join("")}</ul>` : ""}`; };
   wireFinder("sh", st, fb, undefined, undefined, bsq);
