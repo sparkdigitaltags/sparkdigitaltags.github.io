@@ -1,9 +1,21 @@
 {
- "items": [],
- "sig": "db9978ab617ed8470f0a7dbb4ad7fb0a12f805b2bb2c835037fe6135978255c8",
+ "items": [
+  {
+   "lender": "Koalafi",
+   "doc": "ACH Forms",
+   "stores": [
+    "GAUT Gonzales"
+   ],
+   "via": "Koalafi email",
+   "sent": "12/21/2026",
+   "note": "Look for the email from no-reply@koalafi.com called Important Documents from Koalafi, then tap Dealer Form.",
+   "after": ""
+  }
+ ],
+ "sig": "e8ce385cf7ed1f33291b485306a7aff806b1aa495dabbc3bb9dec3a63e492f9a",
  "kdf": {
-  "salt": "XYCj6aTXrAj8woq3Urar0Q==",
+  "salt": "IdpsqeXTaTtS0SdchFfuOg==",
   "iter": 200000
  },
- "updated": "12/15/2026 8:15 AM"
+ "updated": "12/21/2026 12:16 PM"
 }
