@@ -4713,7 +4713,7 @@ function adminHome(){
       ${live ? `<div class="admnums"><span><b>${mine.length}</b> units</span><span><b>${mine.filter(u => u.fire).length}</b> Fire Sale</span></div><div class="admbtns"><a class="admbtn" href="#store/${slug(st)}">Store page</a>${tbCount(st) ? `<a class="admbtn" href="#tags/${slug(st)}">Tags to print (${tbCount(st)})</a>` : ""}</div>` : `<div class="admmut" style="margin-top:8px">${["Mowers Inc","Taylor"].includes(i.dba) ? "Paused (team side frozen; lender QR codes still work)" : "Not on digital tags yet"}</div>`}</div>`; }).join("");
   const list = units.slice(0, 150).map(u => `<li><a href="#${esc(u.id)}">${u.fire ? `<span class="admfire">Fire Sale</span> ` : ""}${esc(u.m + " " + u.name)}</a><small>${esc(u.store)}, unit ${esc(u.unit)}${u.serial ? ", SN " + esc(String(u.serial).slice(-4)) : ""}</small></li>`).join("");
   app.innerHTML = `${ADMIN_CSS}<div class="adm"><div class="admh"><img src="/m/icon-192.png" alt=""><div><b>Spark Admin</b><small>${all.length} units across ${STORES.length} live locations</small></div></div>
-    <button id="admInvite" type="button" style="display:block;width:100%;max-width:420px;margin:10px 0 4px;border:0;border-radius:14px;padding:15px;font:700 17px system-ui,sans-serif;background:#e8590c;color:#fff;cursor:pointer">+ Invite a new user</button><div class="admlinks"><a href="#brief"><b>Brandon's Brief ›</b></a> &nbsp; <a href="#team">Team activity ›</a> &nbsp; <a href="#admin@admdash">Activity dashboard ›</a> &nbsp; <a href="#stores">Tags to print ›</a> &nbsp; <a href="#lenders">Spark Lenders ›</a> &nbsp; <a href="#inventory">Inventory ›</a>${isAdm() ? ` &nbsp; <a href="#lab">Lab ›</a> &nbsp; <a href="#mapoff">MAP off list ›</a>` : ""}${chatOn() ? ` &nbsp; <a href="#chat">Team chat ›</a>` : ""}</div><div class="admtop"><input id="admq" type="search" placeholder="Search brand, model, unit or serial" value="${esc(ADM.q)}">
+    <button id="admInvite" type="button" style="display:block;width:100%;max-width:420px;margin:10px 0 4px;border:0;border-radius:14px;padding:15px;font:700 17px system-ui,sans-serif;background:#e8590c;color:#fff;cursor:pointer">+ Invite a new user</button><div class="admlinks"><a href="#brief"><b>Brandon's Brief ›</b></a> &nbsp; <a href="#access"><b>Who Has Access ›</b></a> &nbsp; <a href="#team">Team activity ›</a> &nbsp; <a href="#admin@admdash">Activity dashboard ›</a> &nbsp; <a href="#stores">Tags to print ›</a> &nbsp; <a href="#lenders">Spark Lenders ›</a> &nbsp; <a href="#inventory">Inventory ›</a>${isAdm() ? ` &nbsp; <a href="#lab">Lab ›</a> &nbsp; <a href="#mapoff">MAP off list ›</a>` : ""}${chatOn() ? ` &nbsp; <a href="#chat">Team chat ›</a>` : ""}</div><div class="admtop"><input id="admq" type="search" placeholder="Search brand, model, unit or serial" value="${esc(ADM.q)}">
     <div class="admf">${opts("dba", Object.values(LOC_INFO).map(i => i.dba), "All brands (DBA)")}${opts("state", Object.values(LOC_INFO).map(i => i.state), "All states")}
       ${opts("loc", Object.keys(LOC_INFO).filter(st => (!ADM.dba || LOC_INFO[st].dba === ADM.dba) && (!ADM.state || LOC_INFO[st].state === ADM.state)), "All locations")}
       ${opts("mfg", all.filter(u => pass(u, "mfg")).map(u => u.m), "All manufacturers")}
@@ -5135,6 +5135,7 @@ const SB_ROWS = [
   ["admin", "Spark Admin", "All stores, invite users, dashboards", "-----D-A", "#admin"],
   ["inventory", "Inventory", "All units across Spark", "-------A", "#inventory"],
   ["team", "Team activity", "Who used the DTs", "-------A", "#team"],
+  ["access", "Who Has Access", "Who is online and what each person can see", "-------A", "#access"],
   ["brief", "Brandon's Brief", "Your daily brief", "-------A", "#brief"],
   ["lab", "Lab", "Tests, flags, versions", "-------A", "#lab"],
   ["chat", "Team chat", "Ask Spark", "-------A", "#chat"]];
@@ -5166,6 +5167,69 @@ function storeLogo(h){
   if (L) { document.body.classList.remove("lsm", "ats"); lg.src = L.logo; lg.alt = L.alt; const lb = document.querySelector(".brandbar .lbl"); if (lb) lb.innerHTML = "Digital<br>Price Tag"; }
   else if (!byId[h] && lg.alt !== "Spark Dealer Group") { lg.src = DATA.logo; lg.alt = "Spark Dealer Group"; }
 }
+/* ==== Who Has Access (Brandon Dec 23 2026). Only Brandon's sign in can load it; the server checks. View only for now,
+   laid out so edit buttons can go on each person later. Open DTs check in about once a minute. */
+function beat(){
+  try {
+    if (!LOC_API || document.visibilityState !== "visible") return;
+    const p = {action:"beat", ua:UA, hs:isStandalone() ? "1" : "0"};
+    if (realCode()) { const a = chatAuth(); if (!a) return; const h = decodeURIComponent(location.hash.slice(1)), m = /^(?:store|inventory|nothome|homing|post|tags)\/([^@]+)/i.exec(h);
+      p.code = realCode(); p.pin = a.pin; p.store = a.store; p.at = (m && STORES.find(x => slug(x) === slug(m[1]))) || (byId[h] && byId[h].store) || (isAll() ? "" : a.store); }
+    else if (isBT()) p.bt = btGet().bt;
+    else return;
+    fetch(LOC_API, {method:"POST", mode:"no-cors", keepalive:true, body:new URLSearchParams(p)}).catch(() => {});
+  } catch(e){}
+}
+setTimeout(beat, 3000); setInterval(beat, 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") beat(); });
+const WHA_ROLE = {admin:["Admin",7], dm:["Division Mgr",5], gm:["GM",4], bm:["BM",3], isr:["ISR",2], team:["Team member",1], beta:["Beta",0]};
+const whaDbas = p => [...new Set(p.stores.map(s => STORE_DBA[s] || (LOC_INFO[s] || {}).dba).filter(Boolean))];
+const whaAll = p => p.stores.some(s => /^all$/i.test(s));
+const whaAgo = (t, now) => { if (!t) return "Never signed in"; const m = Math.max(0, Math.round((now - t) / 60000)); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.floor(m / 60) + " hr ago" : new Date(t).toLocaleDateString("en-US", {month:"short", day:"numeric"}); };
+const whaCan = p => { const i = /^justin houston$/i.test(p.n) ? 6 : (WHA_ROLE[p.role] || WHA_ROLE.team)[1]; return SB_ROWS.filter(r => r[3][i] !== "-").map(r => r[1]); };
+let WHA_TIMER = 0;
+async function accessPage(){
+  document.title = "Who Has Access";
+  clearInterval(WHA_TIMER);
+  const gate = msg => { app.innerHTML = `<article class="card"><div class="sect"><h2>Who Has Access</h2><p>${msg}</p></div></article>`; };
+  if (!(realAdm() && !viewAs() && chatAuth())) return gate(`Only Brandon can open this page. <a href="#admin">Sign in on Spark Admin</a> first.`);
+  gate("Loading...");
+  let D = null, open = ""; const F = {q:"", dba:"", st:"", role:""};
+  const load = async () => { const a = chatAuth(); const r = await fetch(LOC_API, {method:"POST", body:new URLSearchParams({action:"access", store:a.store, pin:a.pin, code:realCode()})}); return r.json(); };
+  const person = (p, now, where) => { const key = where + "|" + p.n, stores = whaAll(p) ? "All stores" : p.stores.join(", ");
+    return `<li class="whap" data-k="${esc(key)}" style="list-style:none;border:1px solid #ddd;border-radius:12px;padding:10px 12px;margin:0 0 8px;cursor:pointer">
+      <b>${esc(p.n)}</b> <span class="ux">${esc((WHA_ROLE[p.role] || [p.role])[0])}${p.title && !p.beta && p.title.toLowerCase() !== p.role ? " (" + esc(p.title) + ")" : ""}</span><br>
+      <span class="ux">${where === "on" ? esc(p.at || (whaAll(p) ? "All stores" : stores)) + ", " + esc(whaAgo(p.seen, now)) : esc(stores || "Customer view only") + " · " + (p.seen ? "Last seen " + esc(whaAgo(p.seen, now)) : "Never signed in")}</span><br>
+      <span class="ux">${esc(p.phone || "Phone not known")} · Home screen: ${p.home ? "yes" : "not confirmed"}</span>
+      ${open === key ? `<div style="margin-top:8px"><b>Pages and features</b><ul style="margin:4px 0 0 18px;padding:0">${whaCan(p).map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}</li>`; };
+  const lists = () => { const now = D.at, on = D.people.filter(p => p.on).sort((a, b) => b.seen - a.seen);
+    const all = D.people.filter(p => (!F.q || p.n.toLowerCase().includes(F.q.toLowerCase())) && (!F.role || p.role === F.role)
+      && (!F.st || whaAll(p) || p.stores.includes(F.st)) && (!F.dba || whaAll(p) || whaDbas(p).includes(F.dba))).sort((a, b) => a.n.localeCompare(b.n));
+    document.getElementById("whaon").innerHTML = `<h3>Online now (${on.length})</h3><p class="fine" style="margin-top:0">DT open on screen in the last 5 minutes. Updates every 30 seconds.</p><ul style="padding:0;margin:0">${on.map(p => person(p, now, "on")).join("") || `<li style="list-style:none" class="ux">Nobody has checked in yet.</li>`}</ul>`;
+    document.getElementById("whaall").innerHTML = `<p class="fine">${all.length} of ${D.people.length} people. Tap a name for pages and features.</p><ul style="padding:0;margin:0">${all.map(p => person(p, now, "all")).join("")}</ul>`;
+    app.querySelectorAll(".whap").forEach(li => li.onclick = () => { open = open === li.dataset.k ? "" : li.dataset.k; lists(); }); };
+  const shell = () => { const stores = [...new Set(D.people.flatMap(p => p.stores).filter(s => !/^all$/i.test(s)))].sort(), dbas = [...new Set(D.people.flatMap(whaDbas))].sort();
+    const sel = (k, label, opts) => `<select data-f="${k}" aria-label="${label}" style="padding:8px;margin:0 6px 6px 0"><option value="">${label}</option>${opts.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("")}</select>`;
+    const cols = [1, 2, 3, 4, 5, 6, 7, 0], names = ["Customer and Beta", "Team member", "ISR", "BM", "GM", "Division Mgr", "Justin", "Admin"];
+    app.innerHTML = `<article class="card"><div class="sect"><h2>Who Has Access</h2><p class="fine" style="margin-top:0"><a href="#admin">‹ Spark Admin</a></p>
+      <div id="whaon"></div><h3 style="margin-top:18px">Everyone</h3>
+      <input id="whaq" type="search" placeholder="Search by name" style="width:100%;box-sizing:border-box;padding:10px;margin:0 0 6px">
+      <div>${sel("dba", "All brands", dbas.map(d => [d, d]))}${sel("st", "All stores", stores.map(d => [d, d]))}${sel("role", "All roles", Object.entries(WHA_ROLE).map(([v, x]) => [v, x[0]]))}</div>
+      <div id="whaall"></div>
+      <h3 style="margin-top:18px">Role chart</h3>
+      <div style="overflow-x:auto"><table class="roletab"><thead><tr><th></th>${names.map((n, i) => `<th>${i === 0 ? "Customer / Beta" : esc(n)}</th>`).join("")}</tr></thead><tbody>${SB_ROWS.map(r => `<tr><td>${esc(r[1])}</td>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<td>${r[3][i] !== "-" ? "✓" : ""}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      <p class="fine">View only for now. Phones that are locked or closed drop off Online now after 5 minutes. A DT that was left open from before today counts after it is reloaded.</p></div></article>`;
+    document.getElementById("whaq").oninput = e => { F.q = e.target.value; lists(); };
+    app.querySelectorAll("[data-f]").forEach(x => x.onchange = () => { F[x.dataset.f] = x.value; lists(); }); };
+  const tick = async first => {
+    if (!/^access$/i.test(location.hash.slice(1))) return clearInterval(WHA_TIMER);
+    if (!first && document.visibilityState !== "visible") return;
+    let r; try { r = await load(); } catch(e){}
+    if (!/^access$/i.test(location.hash.slice(1))) return;
+    if (!r || !r.ok) { if (!D) { clearInterval(WHA_TIMER); gate(r && r.error === "owner" ? "Only Brandon can open this page." : "Could not load. Check your signal and reload."); } return; }
+    D = r; if (first || !document.getElementById("whaon")) shell(); lists(); };
+  await beat(); tick(true); WHA_TIMER = setInterval(() => tick(false), 30000);
+}
 function route(){
   const h = decodeURIComponent(location.hash.slice(1));
   try { admBtn(h); } catch(e){}
@@ -5175,6 +5239,7 @@ function route(){
   if (/^beta$/i.test(h)) { window.scrollTo(0, 0); return betaPage(); }
   if (/^stores$/i.test(h)) { setManifest(""); window.scrollTo(0, 0); return storesPage(); }
   if (/^team$/i.test(h)) { window.scrollTo(0, 0); return teamPage(); }
+  if (/^access$/i.test(h)) { setManifest(""); window.scrollTo(0, 0); return accessPage(); }
   if (!h && typeof isDM === "function" && isDM()) { location.replace("#dm"); return; }
   if (!h && isAdm() && isAll() && !viewStore()) { location.replace("#admin"); return; }   // Spark Admin opens on the all Spark view (Brandon Dec 8 2026)   // DMs land on their dashboard unless they scanned a tag (Brandon Dec 3 2026)
   if (/^dm$/i.test(h)) { const mf = document.getElementById("mf"); if (mf) mf.setAttribute("href", "/m/dm.webmanifest"); const t = document.getElementById("amt"); if (t) t.setAttribute("content", "Spark DM"); window.scrollTo(0, 0); return dmHome(); }
