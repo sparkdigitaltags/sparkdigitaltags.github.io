@@ -2031,7 +2031,7 @@ function fmtOn(u){ return !!u && (FMT_ALL || FMT_UNITS.includes(u.id)); }
 /* Dec 15 2026 (Brandon): full page printable tags are paused at LSM Burleson (100 Syble Jean Dr) and LSM Renfro (E Renfro St).
    Those two stores print Snub tags only until Brandon turns full page back on. Remove a store from this list to restore it.
    Nothing else changes: the DT pages, QR links, stored PDFs and every other store keep working as before. */
-const FULL_OFF_STORES = ["Burleson", "Renfro"];
+const FULL_OFF_STORES = [];   // Dec 23 2026 (Brandon): every store prints both Full page and Snub
 const fullOff = u => !!u && FULL_OFF_STORES.includes(u.store);
 function fmtNative(u){ return TB[u.id] && !TB[u.id].f ? "snub" : "full"; }
 function fmtGet(u){ if (fullOff(u)) return "snub"; const v = ls.get("sparkfmt:" + u.id); return v === "snub" || v === "full" ? v : fmtNative(u); }
@@ -3709,12 +3709,12 @@ const SHEET_KEY = "sparksheet";
 const sheetIds = () => { try { return JSON.parse(ls.get(SHEET_KEY) || "[]"); } catch(e){ return []; } };
 const sheetSave = a => { ls.set(SHEET_KEY, JSON.stringify(a)); sheetBar(); };
 const sheetHas = id => sheetIds().includes(id);
-const sheetOk = u => !!TB[u.id] && !!getKey() && (isAdm() || feat("sheet4"));
+const sheetOk = u => !!u && !!getKey();   // Dec 23 2026 (Brandon): everyone signed in can print both sizes, at every store
 function sheetToggle(id){ const a = sheetIds(); sheetSave(a.includes(id) ? a.filter(x => x !== id) : [...a, id]); }
 const PRINTED_KEY = "sparkprinted";
 const printedMap = () => { try { return JSON.parse(ls.get(PRINTED_KEY) || "{}"); } catch(e){ return {}; } };
 function markPrinted(ids){ const m = printedMap(); ids.forEach(id => m[id] = TB[id] ? TB[id].h : 1); ls.set(PRINTED_KEY, JSON.stringify(m)); }
-const isPrinted = id => { const m = printedMap(); return !!m[id] && TB[id] && m[id] === TB[id].h; };   // a rebuilt (changed) tag shows up again
+const isPrinted = id => { const m = printedMap(); return !!m[id] && m[id] === (TB[id] ? TB[id].h : 1); };   // a rebuilt (changed) tag shows up again
 async function tbBytes(id){
   const t = TB[id]; if (!t) throw new Error("no tag");
   const b64 = await fetch("t/" + encodeURIComponent(id) + ".bin?v=" + t.h).then(r => { if (!r.ok) throw new Error("missing"); return r.text(); });
@@ -3722,8 +3722,8 @@ async function tbBytes(id){
   const key = await crypto.subtle.importKey("raw", Uint8Array.from(atob(getKey()), c => c.charCodeAt(0)), "AES-GCM", false, ["decrypt"]);
   return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM", iv: raw.slice(0, 12)}, key, raw.slice(12)));
 }
-async function sheetPrint(ids, msg, win0){
-  ids = ids.filter(id => TB[id]); if (!ids.length) return;
+async function sheetPrint(ids, msg, win0, size){   // size: "full", "snub", or empty for each unit's own pick
+  await tbLoad; ids = ids.filter(id => TB[id] || byId[id]); if (!ids.length) return;
   { const okSet = new Set((await tagGate(ids.map(id => byId[id]).filter(Boolean), msg)).map(x => x.id)); ids = ids.filter(id => okSet.has(id) || !byId[id]); if (!ids.length) { try { if (win0) win0.close(); } catch(e){} return; } }
   const say = t => { if (msg) msg.textContent = t; };
   let win = win0 || null; try { if (!win) win = window.open("", "_blank"); if (win) win.document.write("<p style='font:18px system-ui;padding:24px'>Building your tags. This tab fills in when they're ready.</p>"); } catch(e){ win = null; }
@@ -3734,10 +3734,10 @@ async function sheetPrint(ids, msg, win0){
   const cut = p => { p.drawLine({start:{x:W / 2, y:0}, end:{x:W / 2, y:H}, thickness:0.9, color:rgb(0.13, 0.13, 0.13)}); p.drawLine({start:{x:0, y:H / 2}, end:{x:W, y:H / 2}, thickness:0.9, color:rgb(0.13, 0.13, 0.13)}); };
   let done = [], bad = [];
   // Dec 2 2026 (Brandon): full page tags (Farmers Branch) print one letter page per side, same face both sides
-  const isFull = id => TB[id] && TB[id].f && !fullOff(byId[id] || DATA.units.find(x => x.id === id) || {store: TB[id].s});   // Dec 15: paused stores print Snub
+  const isFull = id => { const x = byId[id]; if (x && fullOff(x)) return false; return size ? size === "full" : x ? fmtGet(x) === "full" : !!(TB[id] && TB[id].f); };
   const full = ids.filter(isFull); ids = ids.filter(id => !isFull(id));
   for (const id of full) { say(`Building tag ${done.length + bad.length + 1} of ${full.length + ids.length}...`);
-    try { const src = await PDFDocument.load(await tbBytes(id)); const pgs = await out.copyPages(src, src.getPageIndices()); pgs.forEach(p => out.addPage(p)); done.push(id); } catch(e){ bad.push(id); } }
+    try { let by = null; if (byId[id]) { try { by = await buildTagPdf(byId[id], "full"); } catch(_){} } const src = await PDFDocument.load(by || await tbBytes(id)); const pgs = await out.copyPages(src, src.getPageIndices()); pgs.forEach(p => out.addPage(p)); done.push(id); } catch(e){ bad.push(id); } }
   for (let i = 0; i < ids.length; i += 4) {
     const grp = []; for (const id of ids.slice(i, i + 4)) { say(`Building tag ${done.length + bad.length + 1} of ${ids.length}...`);
       try { const su = DATA.units.find(x => x.id === id); let by = null; if (su) { try { by = await buildTagPdf(su, "snub", FIRE_TILT[grp.length]); } catch(_){} }   // Dec 7 2026: Snubs are built fresh in the DT look
@@ -3749,17 +3749,17 @@ async function sheetPrint(ids, msg, win0){
   if (!done.length) { say("Those tags could not be opened. Sign in again and retry."); return; }
   const url = URL.createObjectURL(new Blob([await out.save()], {type:"application/pdf"}));
   try { if (win && !win.closed) win.location.href = url; else win = null; } catch(e){ win = null; }
-  LAST_SHEET = url; markPrinted(done); track("sheetprint", {n:done.length, store:(TB[done[0]] || {}).s || ""});
+  LAST_SHEET = url; markPrinted(done); track("sheetprint", {n:done.length, store:(byId[done[0]] || {}).store || (TB[done[0]] || {}).s || ""});
   if (msg) { msg.innerHTML = `<a class="copy" style="display:inline-block;margin:6px 0" href="${url}" target="_blank" rel="noopener">Open the ${done.length} tag PDF</a><br>`; }
   const say2 = t => { if (msg) msg.insertAdjacentText("beforeend", t); }; const nf = done.filter(isFull).length; if (nf === done.length) say2(`${win ? "Opened" : "Ready:"} ${nf} full page tag${nf === 1 ? "" : "s"}. Print double sided so the same tag shows on both sides. No cutting needed.${bad.length ? ` ${bad.length} could not be opened.` : ""}`); else say2(`${win ? "Opened" : "Ready:"} ${Math.ceil(done.length / 4)} sheet${done.length > 4 ? "s" : ""} (${done.length} tag${done.length === 1 ? "" : "s"}). Print double sided, flip on the long edge, then cut once each way.${bad.length ? ` ${bad.length} could not be opened.` : ""}`);
 }
 function sheetBar(){
-  let b = document.getElementById("sheetbar"); const a = sheetIds().filter(id => TB[id]);
+  let b = document.getElementById("sheetbar"); const a = sheetIds().filter(id => TB[id] || byId[id]);
   if (!a.length || !getKey()) { b && b.remove(); return; }
   if (!b) { b = document.createElement("div"); b.id = "sheetbar"; b.className = "sheetbar"; document.body.appendChild(b); }
   const left = (4 - a.length % 4) % 4;
   b.innerHTML = `<span>4 up sheet: ${a.length}${left ? `, room for ${left} more` : ", full"}</span><button type="button" class="go">Print</button><button type="button" class="x" aria-label="Clear the sheet">Clear</button>`;
-  b.querySelector(".go").onclick = async () => { let m = document.getElementById("sheetmsg"); if (!m) { m = document.createElement("div"); m.id = "sheetmsg"; m.className = "lmsg"; m.style.cssText = "position:fixed;left:8px;right:8px;bottom:120px;z-index:61;background:#fff;padding:10px;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.25)"; document.body.appendChild(m); m.onclick = e => { if (e.target === m) m.remove(); }; } await sheetPrint(a, m); sheetSave([]); };
+  b.querySelector(".go").onclick = async () => { let m = document.getElementById("sheetmsg"); if (!m) { m = document.createElement("div"); m.id = "sheetmsg"; m.className = "lmsg"; m.style.cssText = "position:fixed;left:8px;right:8px;bottom:120px;z-index:61;background:#fff;padding:10px;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.25)"; document.body.appendChild(m); m.onclick = e => { if (e.target === m) m.remove(); }; } await sheetPrint(a, m, null, "snub"); sheetSave([]); };
   b.querySelector(".x").onclick = () => sheetSave([]);
 }
 tbLoad.then(() => { sheetBar(); if (/^#(admin|tags\/)/i.test(location.hash)) route(); });
@@ -3772,27 +3772,29 @@ async function tagsPage(st){
   const app = document.getElementById("app") || document.body;
   if (getCode() && !tagsOk()) { app.innerHTML = `<article class="card"><div class="sect"><h2>Tags to print</h2><p>Tags to print is for ISRs. Ask your store's ISR to print tags.</p></div></article>`; return; }
   if (!getCode() || !getKey() || !(isAll() || (st && getPin(st)))) { app.innerHTML = `<article class="card"><div class="sect"><h2>Tags to print</h2><p>Sign in on any tag at this store first.</p></div></article>`; return; }
-  const stores = [...new Set(Object.values(TB).map(t => t.s))].sort();
+  const stores = [...new Set(DATA.units.map(u => u.store))].sort();
   if (!st) st = stores[0] || "";
-  const rows = Object.entries(TB).filter(([, t]) => t.s === st).map(([id, t]) => ({id, t, u:byId[id]})).filter(r => r.u)
+  const rows = DATA.units.filter(u => u.store === st && !u.fire).map(u => ({id:u.id, u}))
     .sort((a, b) => (a.u.brand + a.u.model).localeCompare(b.u.brand + b.u.model));
   const todo = rows.filter(r => !isPrinted(r.id)), done = rows.filter(r => isPrinted(r.id));
   const li = r => `<li class="${isPrinted(r.id) ? "tbdone" : ""}"><input type="checkbox" data-id="${esc(r.id)}" ${TBSEL.has(r.id) ? "checked" : ""} aria-label="Select ${esc(r.u.model)}"><a href="#${esc(r.id)}"><span class="ub">${esc(brAb(r.u.brand))}</span><span class="um">${esc(r.u.model)}</span><span class="ud">Unit ${esc(r.u.unit)}</span></a></li>`;
   app.innerHTML = `<article class="card"><div class="sect"><h2>Tags to print</h2>
-    <p class="fine" style="margin-top:0">Regular price tags for ${esc(st)}, built from each unit's digital tag so the paper always matches. Fire Sale tags are not in this list. They print 4 to a sheet. Print double sided, flip on the long edge, then cut once down the middle and once across.</p>
+    <p class="fine" style="margin-top:0">Regular price tags for ${esc(st)}, built from each unit's digital tag so the paper always matches. Fire Sale tags are not in this list. Pick 4 up or full page and print double sided. For 4 up, flip on the long edge, then cut once down the middle and once across.</p>
     ${isAll() && stores.length > 1 ? `<select id="tbst" aria-label="Location">${stores.map(x => `<option ${x === st ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>` : ""}
-    <div class="tqbar" style="margin:10px 0"><button type="button" class="ghost" id="tball">Select all ${todo.length} to print</button><button type="button" class="copy" id="tbgo" ${TBSEL.size ? "" : "disabled"}>Print ${TBSEL.size || ""} selected (${Math.ceil(TBSEL.size / 4) || 0} sheet${Math.ceil(TBSEL.size / 4) === 1 ? "" : "s"})</button></div>
+    <div class="tqbar" style="margin:10px 0"><button type="button" class="ghost" id="tball">Select all ${todo.length} to print</button><button type="button" class="copy" id="tbgo" ${TBSEL.size ? "" : "disabled"}>Print ${TBSEL.size || ""} 4 up (${Math.ceil(TBSEL.size / 4) || 0} sheet${Math.ceil(TBSEL.size / 4) === 1 ? "" : "s"})</button><button type="button" class="copy" id="tbfull" ${TBSEL.size ? "" : "disabled"}>Print ${TBSEL.size || ""} full page</button></div>
     <div class="lmsg" id="tbm"></div>
     <div class="tqh">Need to print (${todo.length})</div><ul class="ulist tbq">${todo.map(li).join("") || `<li class="tqok">All printed. 👍</li>`}</ul>
     ${done.length ? `<div class="tqh">Printed on this phone (${done.length})</div><ul class="ulist tbq">${done.map(li).join("")}</ul>` : ""}
   </div></article>`;
   const sel = document.getElementById("tbst"); if (sel) sel.onchange = () => { TBSEL.clear(); location.hash = "tags/" + slug(sel.value); };
-  const tbBtn = () => { const n = TBSEL.size, sh = Math.ceil(n / 4); const g = document.getElementById("tbgo"); if (g) { g.disabled = !n; g.textContent = `Print ${n || ""} selected (${sh} sheet${sh === 1 ? "" : "s"})`; }
+  const tbBtn = () => { const n = TBSEL.size, sh = Math.ceil(n / 4); const g = document.getElementById("tbgo"); if (g) { g.disabled = !n; g.textContent = `Print ${n || ""} 4 up (${sh} sheet${sh === 1 ? "" : "s"})`; }
+    const fp = document.getElementById("tbfull"); if (fp) { fp.disabled = !n; fp.textContent = `Print ${n || ""} full page`; }
     const a = document.getElementById("tball"); if (a) a.textContent = todo.length && todo.every(r => TBSEL.has(r.id)) ? "Clear all" : `Select all ${todo.length} to print`; };
   app.querySelectorAll("[data-id]").forEach(c => c.onchange = () => { c.checked ? TBSEL.add(c.dataset.id) : TBSEL.delete(c.dataset.id); tbBtn(); });
   document.getElementById("tball").onclick = () => { const on = todo.length && todo.every(r => TBSEL.has(r.id)); todo.forEach(r => on ? TBSEL.delete(r.id) : TBSEL.add(r.id));
     app.querySelectorAll("[data-id]").forEach(c => c.checked = TBSEL.has(c.dataset.id)); tbBtn(); };
-  document.getElementById("tbgo").onclick = async () => { await sheetPrint([...TBSEL], document.getElementById("tbm")); TBSEL.clear(); setTimeout(() => { if (/^#tags\//i.test(location.hash)) tagsPage(st); }, 1500); };
+  const tbRun = async size => { await sheetPrint([...TBSEL], document.getElementById("tbm"), null, size); TBSEL.clear(); setTimeout(() => { if (/^#tags\//i.test(location.hash)) tagsPage(st); }, 1500); };
+  document.getElementById("tbgo").onclick = () => tbRun("snub"); document.getElementById("tbfull").onclick = () => tbRun("full");
 }
 
 /* Back button on every page: goes to the page they were on before. */
@@ -3985,7 +3987,7 @@ async function tagQ(st){
   const printable = every ? rows : [...ch, ...nw];
   box.innerHTML = `<div class="top3 tq"><div class="t3h">Tags to print</div><div class="t3s">Tap a unit to print one, or check several and print them together. When it's hanging on the unit, tap It's on the unit. Already hung one from a Drive printout? Check it and tap Already on the unit.${!FLAGS.tagtrack ? " <b>Testing: only you see this.</b>" : ""}</div>
     <div class="tqbar">${opt("show", [["all", "Every tag (reprint any)"]], "Need to print")}${opt("fire", [["y", "Fire Sale tags"], ["n", "Regular tags"]], "Fire Sale and regular")}${opt("br", brands.map(b => [b, b]), "All brands")}${opt("cat", cats.map(c => [c, c]), "All types")}${every ? "" : opt("kind", [["changed", "Changed"], ["new", "New"], ["place", "Not on the unit yet"]], "All tags")}</div>
-    <div class="tqbar"><button type="button" class="ghost" data-tq="all">${printable.length && printable.every(r => sel.has(r.t.unit)) ? "Clear all" : "Select all " + printable.length}</button><button type="button" class="ghost" data-tq="hung" ${sel.size ? "" : "disabled"}>Already on the unit${sel.size ? " (" + sel.size + ")" : ""}</button><button type="button" class="copy" data-tq="print" ${sel.size ? "" : "disabled"}>Print ${sel.size || ""} selected</button></div><div class="lmsg" id="tqm"></div>
+    <div class="tqbar"><button type="button" class="ghost" data-tq="all">${printable.length && printable.every(r => sel.has(r.t.unit)) ? "Clear all" : "Select all " + printable.length}</button><button type="button" class="ghost" data-tq="hung" ${sel.size ? "" : "disabled"}>Already on the unit${sel.size ? " (" + sel.size + ")" : ""}</button><button type="button" class="copy" data-tq="print" data-size="snub" ${sel.size ? "" : "disabled"}>Print ${sel.size || ""} 4 up</button><button type="button" class="copy" data-tq="print" data-size="full" ${sel.size ? "" : "disabled"}>Print ${sel.size || ""} full page</button></div><div class="lmsg" id="tqm"></div>
     ${every ? `<div class="tqh">Every tag (${rows.length})</div><ul class="ulist">${rows.map(row).join("")}</ul>` : ""}
     ${!every && ch.length ? `<div class="tqh tqch">⚠ Changed tags: print and swap these first (${ch.length})</div><ul class="ulist tqchl">${ch.map(row).join("")}</ul>` : ""}
     ${!every && nw.length ? `<div class="tqh">New tags to print (${nw.length})</div><ul class="ulist">${nw.map(row).join("")}</ul>` : ""}
@@ -4001,10 +4003,10 @@ async function tagQ(st){
       try { if (!r || r.st !== "place") await api({action:"tagpdf", store:st, unit:un, pin, code:getCode()}); await api({action:"placed", store:st, unit:un, pin, code:getCode()}); } catch(e){} }
     sel.clear(); delete TS[st]; tagQ(st); };
   box.querySelector('[data-tq="all"]').onclick = () => { const on = printable.length && printable.every(r => sel.has(r.t.unit)); printable.forEach(r => on ? sel.delete(r.t.unit) : sel.add(r.t.unit)); tagQ(st); };
-  box.querySelector('[data-tq="print"]').onclick = async () => { const us = [...sel].map(u => DATA.units.find(x => x.store === st && String(x.unit) === u)).filter(Boolean); const tm = document.getElementById("tqm"); await tbLoad; const tb = us.filter(x => TB[x.id] && getKey()), rest = us.filter(x => !(TB[x.id] && getKey()));   // Nov 19 2026 (Kayde): bulk matches single, front plus unit pic and DT QR back
-    if (tb.length) { await sheetPrint(tb.map(x => x.id), tm); tb.forEach(x => api({action:"tagpdf", store:x.store, unit:x.unit, pin:getPin(x.store) || "", code:getCode()}).catch(() => {})); }
+  box.querySelectorAll('[data-tq="print"]').forEach(pbt => pbt.onclick = async () => { const us = [...sel].map(u => DATA.units.find(x => x.store === st && String(x.unit) === u)).filter(Boolean); const tm = document.getElementById("tqm"); await tbLoad; const tb = us.filter(x => getKey()), rest = us.filter(x => !getKey());   // Nov 19 2026 (Kayde): bulk matches single, front plus unit pic and DT QR back
+    if (tb.length) { await sheetPrint(tb.map(x => x.id), tm, null, pbt.dataset.size); tb.forEach(x => api({action:"tagpdf", store:x.store, unit:x.unit, pin:getPin(x.store) || "", code:getCode()}).catch(() => {})); }
     if (rest.length) { const m2 = document.createElement("div"); m2.className = "lmsg"; tm.after(m2); await bulkPrint(rest, tb.length ? m2 : tm); }
-    sel.clear(); setTimeout(() => tagQ(st), 1500); };
+    sel.clear(); setTimeout(() => tagQ(st), 1500); });
 }
 
 /* Bounty blockers: an exceptionally old unit that has to sell before other stores can claim bounties on that model. */
