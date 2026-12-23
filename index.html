@@ -29,6 +29,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15p
 .wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px;display:grid;gap:14px}
 .brandbar{background:#FFFFFF;border-radius:14px;padding-block:10px;padding-inline:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:4px solid var(--gold)}
 .brandbar img{height:46px;width:auto}
+body.stlogo .brandbar img{height:64px;max-width:64%;object-fit:contain;object-position:left center}
 .brandbar .lbl{font-family:var(--display);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px;color:#121212;text-align:right;line-height:1.1}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .hero{display:grid;gap:10px;padding:16px}
@@ -5139,9 +5140,18 @@ async function sandboxPage(){
   app.querySelectorAll("[data-trim]").forEach(c => c.onchange = () => { T[c.dataset.trim] = c.checked; ls.set("sparktrim", JSON.stringify(T)); });
   document.getElementById("sbcopy").onclick = e => copyText(e.target, ["Trim from the DT:"].concat(SB_ROWS.filter(r => T[r[0]]).map(r => "- " + r[1])).join("\n"));
 }
+/* Team pages show that store's own logo at the top (Brandon Dec 23 2026). Pages with no one store keep the Spark logo. */
+function storeLogo(h){
+  const m = /^(?:store|inventory|nothome|homing|post|tags)\/([^@]+)/i.exec(h), st = m && STORES.find(x => slug(x) === slug(m[1]));
+  const L = st ? DBA_LOOK.find(x => x.re.test(STORE_DBA[st] || (LOC_INFO[st] || {}).dba || "")) : null, lg = document.getElementById("logo");
+  document.body.classList.toggle("stlogo", !!L);
+  if (L) { document.body.classList.remove("lsm", "ats"); lg.src = L.logo; lg.alt = L.alt; const lb = document.querySelector(".brandbar .lbl"); if (lb) lb.innerHTML = "Digital<br>Price Tag"; }
+  else if (!byId[h] && lg.alt !== "Spark Dealer Group") { lg.src = DATA.logo; lg.alt = "Spark Dealer Group"; }
+}
 function route(){
   const h = decodeURIComponent(location.hash.slice(1));
   try { admBtn(h); } catch(e){}
+  try { storeLogo(h); } catch(e){ console.error(e); }
   ["tledit","tlpanel","coach","shmodal"].forEach(id => document.getElementById(id)?.remove());
   if (/^lab$/i.test(h)) { setManifest(""); window.scrollTo(0, 0); return labPage(); }
   if (/^beta$/i.test(h)) { window.scrollTo(0, 0); return betaPage(); }
