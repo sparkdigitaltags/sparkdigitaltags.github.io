@@ -622,6 +622,7 @@ function tag(u){
     ? `Ask any team member for today's price and monthly payment, or check the paper tag on the unit.`
     : u.lease
     ? `<b>Take it home today.</b> Lease to own, not a loan. No credit needed, approvals up to $7,500.`
+    : !(u.pay && u.term) ? ""
     : `<b>$0 down, ${u.pay}/mo</b> for ${u.term} months at ${rateTxt(u)}${u.promo_end ? ", promo expires " + u.promo_end : ""}, $150 origination fee included. Sheffield Financial, on approved credit.`;
   // Monthly payment leads the price box (Brandon Nov 10 2026). Reg Z: the $0 down, term and APR sit right under it, same color, readable size.
   const payHero = !u.maphide && !u.lease && !!u.pay && !!u.term;
@@ -643,7 +644,7 @@ function tag(u){
       ${payHero ? `<div class="mo"><span class="mol">As low as</span><span class="moa">${u.pay}<small>/mo</small></span></div>
       <div class="moterms">$0 down for ${u.term} months at ${rateTxt(u)}${u.promo_end ? ", promo expires " + u.promo_end : ""}, $150 origination fee included. Sheffield Financial, on approved credit.</div>
       <div class="row nowsm"><span class="was">Price</span><span class="now sm">${u.now}</span></div>` : `<div class="now">${u.now}</div>`}`}
-      ${payHero ? "" : `<div class="pay">${payLine}</div>`}
+      ${payHero || !payLine ? "" : `<div class="pay">${payLine}</div>`}
       ${(u.rebate && u.rebate.v === 2) ? (rebateView(u, "public") ? `<div class="rebate rb2" data-rb="${rebateView(u, "public").type}">${rebateView(u, "public").lines.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : "") : (u.rebate ? `<div class="rebate">${esc(rebateText(u))}</div>` : "")}
     </div>
     <section class="apply" id="applysec" data-sec="apply">
